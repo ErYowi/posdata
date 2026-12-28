@@ -91,11 +91,11 @@ const instalada = () => navigator.standalone === true || matchMedia('(display-mo
 function bienvenida() {
   const h = document.createElement('div'); h.className = 'hola'; $('#app').append(h);
   const dos = () => {
-    h.innerHTML = `<img class="lg" alt="" src="icon-192.png"><h1>Apunta lo que no quieras olvidar</h1><p>Fotos, listas, dibujos y lo que se te ocurra, bien guardado en tus carpetas.</p><span style="margin-bottom:auto"></span><button class="lleno" id="hO">Empezar</button><button class="nor" id="hR">Ya tengo una copia</button>`;
+    h.innerHTML = `<img class="lg" alt="" src="logo-192.png"><h1>Apunta lo que no quieras olvidar</h1><p>Fotos, listas, dibujos y lo que se te ocurra, bien guardado en tus carpetas.</p><span style="margin-bottom:auto"></span><button class="lleno" id="hO">Empezar</button><button class="nor" id="hR">Ya tengo una copia</button>`;
     const fin = async () => { AJ.inicio = Date.now(); await guardaAj(); repinta(); h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: quieto() ? 1 : 240, fill: 'forwards' }); setTimeout(() => h.remove(), 240); };
     $('#hO', h).onclick = async () => { $('#hO', h).disabled = true; let i = 0; if (!S.folders.length) for (const [name, tinta, kind] of [['Películas', 'rojo', 'peli'], ['Juegos', 'verde', 'juego'], ['Negocios', 'azul', ''], ['Ideas', 'naranja', '']]) { const f = { id: uid(), name, tinta, kind, secret: false, orden: ++i }; S.folders.push(f); await DB.put('folders', f).catch(falloGuardar); } fin(); }; $('#hR', h).onclick = () => pideCopia(fin);
   };
-  if (esIOS() && !instalada()) { h.innerHTML = `<img class="lg" alt="" src="icon-192.png"><h1>Ponla en tu pantalla de inicio</h1><p>Así se abre como una app y tus notas están más seguras.</p><div class="grupo"><div class="op"><b>1</b><span>Toca Compartir ${ICO.comp}</span></div><div class="op"><b>2</b><span>Elige «Añadir a pantalla de inicio»</span></div><div class="op"><b>3</b><span>Ábrela desde el icono nuevo</span></div></div><button class="nor" id="hS">Seguir en Safari de todas formas</button>`; $('#hS', h).onclick = dos; } else dos();
+  if (esIOS() && !instalada()) { h.innerHTML = `<img class="lg" alt="" src="logo-192.png"><h1>Ponla en tu pantalla de inicio</h1><p>Así se abre como una app y tus notas están más seguras.</p><div class="grupo"><div class="op"><b>1</b><span>Toca Compartir ${ICO.comp}</span></div><div class="op"><b>2</b><span>Elige «Añadir a pantalla de inicio»</span></div><div class="op"><b>3</b><span>Ábrela desde el icono nuevo</span></div></div><button class="nor" id="hS">Seguir en Safari de todas formas</button>`; $('#hS', h).onclick = dos; } else dos();
 }
 
 /* ---------- Arranque ---------- */
