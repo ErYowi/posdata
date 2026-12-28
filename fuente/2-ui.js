@@ -1,316 +1,222 @@
-/* ---------- Acciones: data-act="nombre" ---------- */
+/* ---------- Toques: data-act="nombre" ---------- */
 const ACT = {}; let ultLargo = 0;
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
-  if (Date.now() - ultLargo < 350) { e.preventDefault(); return; }
-  const f = ACT[b.dataset.act]; if (f) { f(b, e); }
-});
-document.addEventListener('mousedown', (e) => { if (e.target.closest('.barra,.cinta')) e.preventDefault(); }); // no cerrar el teclado
-// Mantener pulsado
-{ let t = 0, x = 0, y = 0, hecho = false;
-  const quita = () => { clearTimeout(t); t = 0; };
-  document.addEventListener('pointerdown', (e) => {
-    hecho = false; const b = e.target.closest('[data-largo]'); if (!b) return; x = e.clientX; y = e.clientY; quita();
-    t = setTimeout(() => { t = 0; hecho = true; const f = ACT[b.dataset.largo]; if (f) f(b, e); }, 480);
-  });
-  document.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 9) quita(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; if (Date.now() - ultLargo < 350) { e.preventDefault(); return; } const f = ACT[b.dataset.act]; if (f) f(b, e); });
+document.addEventListener('mousedown', (e) => { if (e.target.closest('.herr')) e.preventDefault(); }); // no cerrar el teclado
+{ let t = 0, x = 0, y = 0, hecho = false; const quita = () => { clearTimeout(t); t = 0; }; // mantener pulsado
+  document.addEventListener('pointerdown', (e) => { hecho = false; const b = e.target.closest('[data-largo]'); if (!b) return; x = e.clientX; y = e.clientY; quita(); t = setTimeout(() => { t = 0; hecho = true; const f = ACT[b.dataset.largo]; if (f) f(b, e); }, 480); });
+  document.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 8) quita(); });
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { quita(); if (hecho) { ultLargo = Date.now(); hecho = false; } }, true);
-  document.addEventListener('scroll', quita, true);
-  document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea,a')) e.preventDefault(); });
-}
-
-/* ---------- Teclado del iPhone ---------- */
-function mide() {
-  const v = window.visualViewport, R = document.documentElement; if (!v) return;
-  const kb = Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)), abre = innerHeight - v.height > 120;
-  R.style.setProperty('--vh', Math.round(v.height) + 'px'); R.style.setProperty('--vt', Math.round(v.offsetTop) + 'px'); R.style.setProperty('--kb', (abre ? kb : 0) + 'px');
-  document.body.classList.toggle('teclado', abre);
+  document.addEventListener('scroll', quita, true); document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea,a')) e.preventDefault(); }); }
+function mide() { // el teclado del iPhone
+  const v = window.visualViewport, R = document.documentElement; if (!v) return; const abre = innerHeight - v.height > 120, kb = Math.max(0, Math.round(innerHeight - v.height - v.offsetTop));
+  R.style.setProperty('--vh', Math.round(v.height) + 'px'); R.style.setProperty('--vt', Math.round(v.offsetTop) + 'px'); R.style.setProperty('--kb', (abre ? kb : 0) + 'px'); document.body.classList.toggle('teclado', abre);
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', mide); visualViewport.addEventListener('scroll', mide); } addEventListener('resize', mide);
 
-/* ---------- Aviso con deshacer ---------- */
 let avT = 0, avFn = null;
-function aviso(txt, boton, fn) {
-  let a = $('#aviso'); if (!a) return; a.innerHTML = `<span>${esc(txt)}</span>${boton ? `<button data-act="avisoB">${esc(boton)}</button>` : ''}`;
-  avFn = fn; a.classList.add('on'); clearTimeout(avT); avT = setTimeout(() => a.classList.remove('on'), boton ? 5500 : 3200);
-}
+function aviso(txt, boton, fn) { const a = $('#aviso'); if (!a) return; a.innerHTML = `<span>${esc(txt)}</span>${boton ? `<button data-act="avisoB">${esc(boton)}</button>` : ''}`; avFn = fn; a.classList.add('on'); clearTimeout(avT); avT = setTimeout(() => a.classList.remove('on'), boton ? 5000 : 2800); }
 ACT.avisoB = () => { $('#aviso').classList.remove('on'); const f = avFn; avFn = null; if (f) f(); };
 
-/* ---------- Hojas que suben desde abajo ---------- */
-let hoja = null;
-const animar = (el, kf, o) => { const a = el.animate(kf, { duration: quieto() ? 1 : 340, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'both', ...o }); return a.finished.catch(() => {}).then(() => { try { a.commitStyles(); } catch (e) {} a.cancel(); }); };
+/* ---------- Colores ---------- */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), aHex = (c) => '#' + c.map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const mez = (a, b, t) => { const x = rgb(a), y = rgb(b); return aHex(x.map((v, i) => v + (y[i] - v) * t)); };
+const luz = (h) => { const c = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const oscuro = () => AJ.modo === 'oscuro' || (AJ.modo === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
+function legible(c, min = 3.4) { const f = oscuro() ? '#1C1C1E' : '#F2F2F7', a = oscuro() ? '#FFFFFF' : '#000000'; for (let t = 0; t < 1; t += 0.05) { const m = mez(c, a, t); if (contraste(m, f) >= min) return m; } return a; }
+const tintaHex = (t) => (HEX.test(t) ? t : (TINTAS.find((q) => q[0] === t) || TINTAS[0])[2]);
+const colorDe = (t) => `--c:${legible(tintaHex(t), 3)}`;
+function aplica() {
+  const R = document.documentElement, o = oscuro(); R.dataset.modo = o ? 'oscuro' : 'claro'; R.style.setProperty('--boli', legible(AJ.tinta)); R.style.setProperty('--lleno', AJ.tinta); R.style.setProperty('--sobre', contraste('#FFFFFF', AJ.tinta) >= 3 ? '#FFFFFF' : '#1B1300'); R.style.setProperty('--k', AJ.k); R.style.setProperty('--tapa', AJ.velo); document.body.classList.toggle('confoto', !!AJ.fondoF);
+  $('meta[name=theme-color]').content = o ? '#000000' : '#F2F2F7'; R.style.background = o ? '#000' : '#F2F2F7'; try { localStorage.setItem('posdata-fondo', o ? '#000000' : '#F2F2F7'); } catch (e) {} for (const el of [$('#raiz'), ...capas.map((c) => c.el)]) if (el) ponFondo(el);
+}
+function ponFondo(el) {
+  let f = [...el.children].find((x) => x.classList.contains('fondo')); if (!AJ.fondoF) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.className = 'fondo'; el.prepend(f); } if (f.dataset.id === AJ.fondoF) return; const id = f.dataset.id = AJ.fondoF;
+  urlDe(id).then((u) => { if (f.dataset.id === id) f.innerHTML = u ? `<img alt="" src="${u}"><i></i>` : ''; }).catch(() => {});
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { aplica(); repinta(); });
+
+/* ---------- Hojas ---------- */
+let hoja = null; const CV = 'cubic-bezier(.22,.8,.24,1)';
 function abreHoja(html, al = {}) {
-  cierraHoja(true); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-  const v = document.createElement('div'), s = document.createElement('div'); v.className = 'velo'; s.className = 'sube'; s.setAttribute('role', 'dialog'); s.innerHTML = html;
-  const cp = capas[capas.length - 1]; if (cp && cp.look) { viste(v, cp.look(), false); viste(s, cp.look(), false); } $('#app').append(v, s); hoja = { v, s, al }; v.addEventListener('click', () => { if (Date.now() - ultLargo > 400) cierraHoja(); });
-  if (quieto()) { /* sin movimiento */ } else { s.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,.8,.24,1)' }); v.animate([{ opacity: 0 }, { opacity: 1 }], 220); }
+  cierraHoja(true); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); cierraDesl();
+  const v = document.createElement('div'), s = document.createElement('div'); v.className = 'velo'; s.className = 'sube'; s.setAttribute('role', 'dialog'); s.innerHTML = html; $('#app').append(v, s); hoja = { v, s, al }; v.addEventListener('click', () => { if (Date.now() - ultLargo > 400) cierraHoja(); });
+  if (!quieto()) { s.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 340, easing: CV }); v.animate([{ opacity: 0 }, { opacity: 1 }], 200); }
   let y0 = 0, dy = 0, coge = false;
-  s.addEventListener('touchstart', (e) => { coge = s.scrollTop <= 0 && !e.target.closest('input[type=range],.est,.chips'); y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  s.addEventListener('touchstart', (e) => { coge = s.scrollTop <= 0 && !e.target.closest('input[type=range]'); y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
   s.addEventListener('touchmove', (e) => { if (!coge) return; dy = e.touches[0].clientY - y0; if (dy > 0) { s.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); } else if (dy < -4) coge = false; }, { passive: false });
-  s.addEventListener('touchend', () => { if (dy > 90) cierraHoja(); else if (dy > 0) animar(s, [{ transform: s.style.transform }, { transform: 'none' }], { duration: 220 }).then(() => { s.style.transform = ''; }); dy = 0; });
-  pintaImgs(s); return s;
+  s.addEventListener('touchend', () => { if (dy > 90) cierraHoja(); else if (dy > 0) { s.animate([{ transform: s.style.transform }, { transform: 'none' }], { duration: 200, easing: CV }); s.style.transform = ''; } dy = 0; }); pintaImgs(s); return s;
 }
 function cierraHoja(ya) {
-  if (!hoja) return; const { v, s, al } = hoja; hoja = null; if (document.activeElement && s.contains(document.activeElement)) document.activeElement.blur();
-  if (al.cierra) al.cierra(); s.style.pointerEvents = v.style.pointerEvents = 'none';
-  if (ya || quieto()) { v.remove(); s.remove(); return; }
-  v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-  s.animate([{ transform: s.style.transform || 'none' }, { transform: 'translateY(100%)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { v.remove(); s.remove(); };
-  setTimeout(() => { v.remove(); s.remove(); }, 400);
+  if (!hoja) return; const { v, s, al } = hoja; hoja = null; if (s.contains(document.activeElement)) document.activeElement.blur(); if (al.cierra) al.cierra(); s.style.pointerEvents = v.style.pointerEvents = 'none'; if (ya || quieto()) { v.remove(); s.remove(); return; }
+  v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, fill: 'forwards' }); s.animate([{ transform: s.style.transform || 'none' }, { transform: 'translateY(100%)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => { v.remove(); s.remove(); }, 225);
 }
 ACT.cierraHoja = () => cierraHoja();
-function pregunta(t, txt, si, fn, rojo) {
-  abreHoja(`<h3 class="g">${esc(t)}</h3><p>${esc(txt)}</p><button class="lleno" data-act="preSi" ${rojo ? 'style="background:var(--rojo);color:var(--papel)"' : ''}>${esc(si)}</button><button class="op" data-act="cierraHoja" style="justify-content:center">Cancelar</button>`);
-  ACT.preSi = () => { cierraHoja(); fn(); };
-}
+function pregunta(t, txt, si, fn, rojo) { abreHoja(`<h3>${esc(t)}</h3><p>${esc(txt)}</p><button class="lleno ${rojo ? 'r' : ''}" data-act="preSi">${esc(si)}</button><button class="nor" data-act="cierraHoja">Cancelar</button>`); ACT.preSi = () => { cierraHoja(); fn(); }; }
+const op = (act, ico, txt, v = '', cl = '', da = '') => `<button class="op ${cl}" data-act="${act}" ${da}>${ico ? ICO[ico] : ''}<span>${txt}</span>${v ? `<span class="v">${v}</span>` : ''}</button>`;
 
-/* ---------- Capas (nota, carpeta, buscar, ajustes) ---------- */
-const capas = [];
+/* ---------- Pantallas apiladas ---------- */
+const capas = [], debajo = () => (capas.length > 1 ? capas[capas.length - 2].el : $('#raiz'));
 function abreCapa(clase, html, o = {}) {
-  $('#aviso').classList.remove('on');
-  const el = document.createElement('div'); el.className = 'capa ' + clase; el.innerHTML = html; $('#app').append(el);
-  const c = { el, look: look, ...o }; capas.push(c); viste(el, c.look());
-  if (!quieto()) {
-    el.animate(o.sube ? [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }] : [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: o.sube ? 240 : 360, easing: 'cubic-bezier(.22,.8,.24,1)' });
-  }
-  el.addEventListener('touchstart', bordeIni, { passive: true }); return c;
+  $('#aviso').classList.remove('on'); cierraDesl(); const el = document.createElement('div'); el.className = 'capa ' + clase; el.innerHTML = html; $('#app').append(el); const c = { el, ...o }; capas.push(c); ponFondo(el);
+  if (!quieto() && !o.ya) { el.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 380, easing: CV }); debajo().animate([{ transform: 'none' }, { transform: 'translateX(-28%)' }], { duration: 380, easing: CV }); }
+  const s = $('.scr', el); if (s) s.addEventListener('scroll', () => el.classList.toggle('baja', s.scrollTop > (o.tope || 34)), { passive: true }); el.addEventListener('touchstart', bordeIni, { passive: true }); return c;
 }
 function cierraCapa(c = capas[capas.length - 1], ya) {
-  if (!c || c.cerrada) return; c.cerrada = true; const i = capas.indexOf(c); if (i >= 0) capas.splice(i, 1);
-  if (c.el.contains(document.activeElement)) document.activeElement.blur();
-  if (c.cierra) c.cierra(); repinta(); c.el.style.pointerEvents = 'none';
-  if (ya || quieto()) { c.el.remove(); return; }
-  c.el.animate(c.sube ? [{ opacity: 1 }, { transform: 'translateY(40px)', opacity: 0 }] : [{ transform: c.el.style.transform || 'none' }, { transform: 'translateX(100%)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-  setTimeout(() => c.el.remove(), quieto() ? 0 : 265);
+  if (!c || c.cerrada) return; c.cerrada = true; const ab = debajo(), i = capas.indexOf(c); if (i >= 0) capas.splice(i, 1); if (c.el.contains(document.activeElement)) document.activeElement.blur(); if (c.cierra) c.cierra(); repinta(); c.el.style.pointerEvents = 'none'; if (ya || quieto()) { c.el.remove(); return; }
+  const x = parseFloat((c.el.style.transform.match(/translateX\((.+?)px/) || [])[1] || 0), k = 1 - x / innerWidth; c.el.animate([{ transform: `translateX(${x}px)` }, { transform: 'translateX(100%)' }], { duration: 300, easing: CV, fill: 'forwards' }); if (ab) { ab.style.transform = ''; ab.animate([{ transform: `translateX(${-28 * k}%)` }, { transform: 'none' }], { duration: 300, easing: CV }); } setTimeout(() => c.el.remove(), 305);
 }
 ACT.atras = () => cierraCapa();
-// Volver arrastrando desde el borde izquierdo, como en cualquier app del iPhone
-function bordeIni(e) {
-  const x0 = e.touches[0].clientX, c = capas[capas.length - 1]; if (x0 > 26 || !c || !c.el.contains(e.target) || e.touches.length > 1) return;
-  const y0 = e.touches[0].clientY, el = c.el; let dx = 0, va = null;
-  const mueve = (m) => { const a = m.touches[0].clientX - x0, b = m.touches[0].clientY - y0; if (va === null && Math.hypot(a, b) > 8) va = Math.abs(a) > Math.abs(b); if (va) { dx = Math.max(0, a); el.style.transform = `translateX(${dx}px)`; if (m.cancelable) m.preventDefault(); } };
-  const fin = () => { document.removeEventListener('touchmove', mueve); document.removeEventListener('touchend', fin); document.removeEventListener('touchcancel', fin); if (!va) return; if (dx > innerWidth * 0.3) { c.sube = false; cierraCapa(c); } else animar(el, [{ transform: el.style.transform }, { transform: 'none' }], { duration: 200 }).then(() => { el.style.transform = ''; }); };
+function bordeIni(e) { // volver arrastrando desde el borde
+  const x0 = e.touches[0].clientX, c = capas[capas.length - 1]; if (x0 > 24 || !c || !c.el.contains(e.target) || e.touches.length > 1) return; const y0 = e.touches[0].clientY, el = c.el, ab = debajo(); let dx = 0, va = null;
+  const mueve = (m) => { const a = m.touches[0].clientX - x0, b = m.touches[0].clientY - y0; if (va === null && Math.hypot(a, b) > 8) va = Math.abs(a) > Math.abs(b); if (va) { dx = Math.max(0, a); el.style.transform = `translateX(${dx}px)`; if (ab) ab.style.transform = `translateX(${-28 * (1 - dx / innerWidth)}%)`; if (m.cancelable) m.preventDefault(); } };
+  const fin = () => { document.removeEventListener('touchmove', mueve); document.removeEventListener('touchend', fin); document.removeEventListener('touchcancel', fin); if (!va) return; if (dx > innerWidth * 0.3) cierraCapa(c); else { el.animate([{ transform: el.style.transform }, { transform: 'none' }], { duration: 200, easing: CV }); el.style.transform = ''; if (ab) ab.style.transform = ''; } };
   document.addEventListener('touchmove', mueve, { passive: false }); document.addEventListener('touchend', fin); document.addEventListener('touchcancel', fin);
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (hoja) cierraHoja(); else if ($('.lienzo,.visor')) { const b = $('.lienzo [data-act=dibX],.visor [data-act=visX]'); if (b) b.click(); } else if (capas.length) cierraCapa(); } });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (hoja) cierraHoja(); else { const b = $('.lienzo [data-act=dibX],.visor [data-act=visX]'); if (b) b.click(); else if (capas.length) cierraCapa(); } });
+function repinta() { pintaRaiz(); for (const c of capas) if (c.pinta) c.pinta(); }
 
-/* ---------- Piezas ---------- */
+/* ---------- Deslizar una nota: fijar, mover o eliminar ---------- */
+let abierta = null;
+function cierraDesl() { if (!abierta) return; const d = abierta, f = $('.fila', d); abierta = null; f.style.transition = 'transform .22s ' + CV; f.style.transform = ''; setTimeout(() => { if (abierta !== d) { d.classList.remove('mov'); f.style.transition = ''; } }, 230); }
+document.addEventListener('touchstart', (e) => {
+  if (abierta && !abierta.contains(e.target)) { cierraDesl(); } const d = e.target.closest('.desl'); if (!d || e.touches.length > 1 || e.touches[0].clientX < 24 || e.target.closest('.acc')) return; const f = $('.fila', d), x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, ini = abierta === d ? parseFloat(f.dataset.x || 0) : 0; let va = null, x = ini;
+  const mueve = (m) => { const a = m.touches[0].clientX - x0, b = m.touches[0].clientY - y0; if (va === null && Math.hypot(a, b) > 9) { va = Math.abs(a) > Math.abs(b) * 1.3; if (va) { d.classList.add('mov'); f.style.transition = ''; } } if (!va) return; if (m.cancelable) m.preventDefault(); x = clamp(ini + a, -innerWidth * 0.72, 130); f.style.transform = `translateX(${x}px)`; };
+  const fin = () => {
+    document.removeEventListener('touchmove', mueve); document.removeEventListener('touchend', fin); document.removeEventListener('touchcancel', fin); if (!va) { if (ini) { ultLargo = Date.now(); cierraDesl(); } return; } ultLargo = Date.now(); const n = S.notes.get(d.dataset.id); f.style.transition = 'transform .22s ' + CV;
+    if (x < -innerWidth * 0.55 && n) { f.style.transform = 'translateX(-100%)'; setTimeout(() => tira(n), 170); return; } if (x < -60) { f.dataset.x = -148; f.style.transform = 'translateX(-148px)'; abierta = d; } else if (x > 66 && n) { abierta = d; cierraDesl(); setTimeout(() => fijar(n), 180); } else { abierta = d; cierraDesl(); }
+  };
+  document.addEventListener('touchmove', mueve, { passive: false }); document.addEventListener('touchend', fin); document.addEventListener('touchcancel', fin);
+}, { passive: true });
+ACT.dMueve = (b) => { const n = S.notes.get(b.dataset.id); cierraDesl(); eligeCarpeta(n); };
+ACT.dTira = (b) => { const n = S.notes.get(b.dataset.id); abierta = null; tira(n); };
+function fijar(n) { n.pin = !n.pin; guarda(n, true); if (Ed.n === n && Ed.c) Ed.pinta(); repinta(); aviso(n.pin ? 'Fijada arriba' : 'Ya no está fijada'); }
+function tira(n) { abierta = null; n.trashed = Date.now(); guarda(n, true); repinta(); aviso('Nota eliminada', 'Deshacer', () => { n.trashed = 0; guarda(n, true); repinta(); }); }
+function ponHecha(n, v) { const k = kindDe(n); if (k.st) n.data.st = v ? k.fin[0] : 0; n.done = v; toca(n); }
+
+/* ---------- Pantalla de carpetas ---------- */
+function pintaRaiz() {
+  const r = $('#raiz .scr'); if (!r) return; const vs = visibles(), cs = carpetasVis(), n0 = vs.filter((n) => !n.folder).length, pap = enPapelera().length, fl = ICO.sig.replace('<svg', '<svg class="fl"'), cd = ICO.cand.replace('<svg', '<svg class="cd"');
+  r.innerHTML = `<h1 data-largo="pinAbrir">Carpetas</h1><div class="grupo"><button class="carp" data-act="lista" data-id="todas">${ICO.todas}<span>Todas las notas</span><em>${vs.length}</em>${fl}</button>${cs.length && n0 ? `<button class="carp" data-act="lista" data-id="">${ICO.arch}<span>Sin carpeta</span><em>${n0}</em>${fl}</button>` : ''}</div>
+  ${cs.length ? `<h2>Mis carpetas</h2><div class="grupo">${cs.map((f) => `<button class="carp" style="${colorDe(f.tinta)}" data-act="lista" data-largo="editaCarp" data-id="${f.id}">${ICO.carp}<span>${esc(f.name)}</span>${f.secret ? cd : ''}<em>${vs.filter((n) => n.folder === f.id).length}</em>${fl}</button>`).join('')}</div>` : ''}
+  ${pap ? `<div class="grupo" style="margin-top:22px"><button class="carp" style="--c:var(--agua)" data-act="papelera">${ICO.tira}<span>Eliminadas</span><em>${pap}</em>${fl}</button></div>` : ''}
+  ${S.libre ? `<button class="nor" data-act="ocultar" style="margin-top:14px;color:var(--boli)">Cerrar las carpetas secretas</button>` : ''}`;
+}
+
+/* ---------- Lista de notas ---------- */
+const hora = (t) => { const d = difDias(t); if (d <= 0) return new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); if (d === 1) return 'Ayer'; if (d < 7) { const s = new Date(t).toLocaleDateString('es-ES', { weekday: 'long' }); return s[0].toUpperCase() + s.slice(1); } return new Date(t).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' }); };
 function fila(n, o = {}) {
-  const e = o.e || look(); if (e.vista === 'mosaico' && !o.lista) return tesela(n, e, o); const f = carpeta(n.folder), k = kindDe(n), m = mediaDe(n), foto = n.cover || (m && m.t === 'img' && m.f), r = o.s !== undefined ? o.s : esc(resumen(n)), fin = terminada(n);
-  const meta = [f && !o.sinCarp ? `<b>${esc(f.name)}</b>` : '', k.st ? `<span>${k.st[n.data.st || 0]}</span>` : '', n.data.nota ? `<span>${n.data.nota} de 5</span>` : '', n.blocks.some((b) => b.t === 'audio') ? '<span>con voz</span>' : '', `<span>${hace(n.updated)}</span>`].join('');
-  return `<button style="${f ? colorDe(f.tinta, e, 1) : ''}" class="fila ${fin ? 'hecha' : ''}" data-act="abre" data-largo="menuNota" data-id="${n.id}"><div class="c"><div class="t"><span class="${fin ? 'tach' : ''}">${o.t || esc(titulo(n))}</span></div>${r ? `<div class="s">${r}</div>` : ''}<div class="m">${meta}</div></div>${foto ? `<img class="f ${n.cover ? 'p' : ''}" alt="" data-f="${foto}" data-m="1">` : ''}</button>`;
+  const f = carpeta(n.folder), m = mediaDe(n), foto = n.cover || (m && m.f), k = kindDe(n), fin = terminada(n);
+  const cont = `<div class="c"><div class="t">${o.t || esc(titulo(n))}</div><div class="s"><b>${hora(o.papelera ? n.trashed : n.updated)}</b>${o.s !== undefined ? o.s : esc([k.st ? k.st[n.data.st || 0] + (n.data.nota ? `, ${n.data.nota} de 5` : '') : '', resumen(n)].filter((x, i) => x && !(i && k.st && x === 'Sin más texto')).join('. '))}</div>${o.carp && f ? `<div class="d" style="${colorDe(f.tinta)}">${ICO.carp}${esc(f.name)}</div>` : ''}</div>${foto ? `<img class="f ${n.cover ? 'p' : ''}" alt="" data-f="${foto}" data-m="1">` : ''}`;
+  if (o.suelta) return `<button class="fila" data-act="${o.act || 'abre'}" data-id="${n.id}">${cont}</button>`;
+  return `<div class="desl" data-id="${n.id}"><div class="acc iz"><button style="background:var(--lleno);color:var(--sobre);width:130px;justify-items:start;padding-left:24px" tabindex="-1" aria-hidden="true">${ICO.fija}</button></div><div class="acc de"><button style="background:#5B6CFF" data-act="dMueve" data-id="${n.id}" aria-label="Mover" tabindex="-1">${ICO.carp}</button><button style="background:#E5383B" data-act="dTira" data-id="${n.id}" aria-label="Eliminar" tabindex="-1">${ICO.tira}</button></div><button class="fila ${fin ? 'hecha' : ''}" data-act="abre" data-largo="menuNota" data-id="${n.id}">${cont}</button></div>`;
 }
-function tesela(n, e, o) {
-  const f = carpeta(n.folder), k = kindDe(n), m = mediaDe(n), foto = n.cover || (m && m.t === 'img' && m.f), fin = terminada(n), td = n.blocks.filter((b) => b.t === 'todo' && b.text).slice(0, 4), r = td.length ? '' : esc(resumen(n));
-  return `<button style="${f ? colorDe(f.tinta, e, 1) : ''}" class="fila tes ${fin ? 'hecha' : ''}" data-act="abre" data-largo="menuNota" data-id="${n.id}">${foto ? `<img class="tf" alt="" data-f="${foto}" data-m="1">` : ''}<div class="t"><span class="${fin ? 'tach' : ''}">${o.t || esc(titulo(n))}</span></div>${td.map((b) => `<div class="s td ${b.done ? 'si' : ''}">${esc(b.text)}</div>`).join('')}${r ? `<div class="s">${r}</div>` : ''}<div class="m">${f && !o.sinCarp ? `<b>${esc(f.name)}</b>` : k.st ? `<span>${k.st[n.data.st || 0]}</span>` : `<span>${hace(n.updated)}</span>`}</div></button>`;
-}
-function filas(ns, o = {}) {
-  if ((o.e || look()).vista !== 'mosaico') return ns.map((n) => fila(n, o)).join('');
-  const col = [[], []], h = [0, 0]; for (const n of ns) { const i = h[0] <= h[1] ? 0 : 1, m = mediaDe(n); h[i] += 90 + (n.cover ? 220 : m ? 170 : 0) + Math.min(3, Math.ceil(titulo(n).length / 15)) * 24 + (n.blocks.some((b) => b.t === 'todo') ? 80 : Math.min(3, Math.ceil(resumen(n).length / 20)) * 21); col[i].push(fila(n, o)); }
-  return `<div class="mosa"><div>${col[0].join('')}</div><div>${col[1].join('')}</div></div>`;
+function tesela(n, tres) {
+  const m = mediaDe(n), foto = n.cover || (m && m.f), k = kindDe(n), f = carpeta(n.folder), tx = n.blocks.filter((b) => b.text).map((b) => (b.t === 'todo' ? (b.done ? '✓ ' : '○ ') : '') + b.text).join('\n').slice(0, 220);
+  return `<button class="te ${terminada(n) ? 'hecha' : ''}" style="${colorDe(f ? f.tinta : 'negro')}" data-act="abre" data-largo="menuNota" data-id="${n.id}"><span class="v ${foto ? '' : 'li'}">${foto ? `<img alt="" data-f="${foto}" data-m="1">` : `<b>${esc(titulo(n).slice(0, 70))}</b>${tres ? '' : `<p>${esc(n.title ? tx : tx.split('\n').slice(1).join('\n'))}</p>`}`}</span><small>${esc(titulo(n))}</small><small>${k.st ? k.st[n.data.st || 0] : hora(n.updated)}</small></button>`;
 }
 const porFecha = (a, b) => b.updated - a.updated;
-
-/* ---------- Pantallas ---------- */
-const PANT = {};
-function repinta() { const p = $('#pant'); if (!p) return; const y = p.scrollTop; for (const c of capas) if (c.pinta) c.pinta(); if (S.tab !== 'mapa') { PANT[S.tab](p); p.scrollTop = y; pintaImgs(p); } else if (typeof Mapa !== 'undefined') Mapa.monta(p); }
-function vaA(tab) {
-  if (S.tab === 'mapa' && tab !== 'mapa') Mapa.para();
-  S.tab = tab; const p = $('#pant'); p.className = 'pant' + (tab === 'mapa' ? ' mapa' : '');
-  $$('#nav .tab').forEach((b) => { b.classList.toggle('on', b.dataset.t === tab); b.setAttribute('aria-current', b.dataset.t === tab ? 'page' : 'false'); });
-  p.scrollTop = 0; repinta(); if (tab !== 'mapa' && !quieto()) p.animate([{ opacity: 0 }, { opacity: 1 }], 180);
+const POR = { edit: ['Última edición', (a, b) => b.updated - a.updated], crea: ['Fecha de creación', (a, b) => b.created - a.created], az: ['Título', (a, b) => titulo(a).localeCompare(titulo(b), 'es')] };
+function grupos(ns) {
+  const fj = ns.filter((n) => n.pin), re = ns.filter((n) => !n.pin), g = fj.length ? [['Fijadas', fj]] : []; if (AJ.por === 'az') { if (re.length) g.push([fj.length ? 'Notas' : '', re]); return g; }
+  for (const n of re) { const t = AJ.por === 'crea' ? n.created : n.updated, d = difDias(t), x = new Date(t), mes = x.toLocaleDateString('es-ES', { month: 'long' }), nom = d <= 0 ? 'Hoy' : d === 1 ? 'Ayer' : d < 8 ? 'Últimos 7 días' : d < 31 ? 'Últimos 30 días' : x.getFullYear() === new Date().getFullYear() ? mes[0].toUpperCase() + mes.slice(1) : String(x.getFullYear()), u = g[g.length - 1]; if (u && u[0] === nom) u[1].push(n); else g.push([nom, [n]]); } return g;
 }
-ACT.tab = (b) => { if (S.tab === b.dataset.t) $('#pant').scrollTo({ top: 0, behavior: 'smooth' }); else vaA(b.dataset.t); };
-
-PANT.inicio = (p) => {
-  const vs = visibles(), fij = vs.filter((n) => n.pin).sort(porFecha), ult = vs.filter((n) => !n.pin).sort(porFecha).slice(0, AJ.ini.cuantas), I0 = AJ.ini;
-  const Z = {
-    frase: () => `<button class="pide g" data-act="nueva">${esc(I0.frase || 'Escribe')}<i></i></button>`,
-    rapidos: () => (I0.raps.length ? `<div class="rap">${I0.raps.map((r) => `<button data-act="${RAPS[r][2]}">${ICO[RAPS[r][1]]}${RAPS[r][0]}</button>`).join('')}</div>` : ''),
-    rescate: () => `<div id="resc">${htmlRescate()}</div>`,
-    fijadas: () => (fij.length ? `<h2>Fijadas</h2>${filas(fij)}` : ''),
-    ultimas: () => (ult.length ? `<h2>Últimas</h2>${filas(ult)}` : fij.length ? '' : '<p class="vacio">Aquí irá saliendo lo que apuntes. Toca el + y escribe lo primero que tengas en la cabeza.</p>'),
+ACT.lista = (b) => abreLista(b.dataset.id === '' ? null : b.dataset.id);
+function abreLista(id, ya) {
+  const todas = id === 'todas', c = abreCapa('lista', `<div class="scr"><h1></h1><div id="cu"></div></div><header class="cab"></header><div class="aba"><label class="bus">${ICO.busca}<input placeholder="Buscar" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Buscar"><button hidden aria-label="Borrar búsqueda">${ICO.x}</button></label><button class="bt ll nuevo" data-act="nueva" aria-label="Nota nueva">${ICO.escribe}</button></div>`, { lista: id, ya }); let st = 'todas'; const inp = $('.bus input', c.el), bx = $('.bus button', c.el), cu = $('#cu', c.el); cu.removeAttribute('id'); cu.className = 'cu';
+  c.pinta = () => {
+    const f = !todas && id ? carpeta(id) : null; if (!todas && id && (!f || (f.secret && !S.libre))) return; const nom = todas ? 'Todas las notas' : f ? f.name : 'Sin carpeta', q = inp.value.trim();
+    $('h1', c.el).textContent = nom; $('.cab', c.el).innerHTML = `<button class="bt" data-act="atras" aria-label="Carpetas">${ICO.atras}</button><div class="tt">${esc(nom)}</div><button class="bt" aria-label="Opciones">${ICO.puntos}</button>`; $('.cab .bt:last-child', c.el).onclick = () => menuLista(c, f); bx.hidden = !q;
+    const base = visibles().filter((n) => todas || (n.folder || null) === id), k = f && KINDS[f.kind] && KINDS[f.kind].st ? KINDS[f.kind] : null; $('h1', c.el).hidden = !!q;
+    if (q) { const ps = norm(q).split(/\s+/).filter(Boolean), rs = buscaNotas(q, base); cu.innerHTML = rs.length ? `<h2>${plural(rs.length, 'resultado', 'resultados')}</h2><div class="grupo">${rs.slice(0, 80).map((n) => { const tx = textoDe(n).replace(/\s+/g, ' '), nt = norm(tx), p = ps.map((w) => nt.indexOf(w)).filter((i) => i >= 0).sort((a, b) => a - b)[0]; return fila(n, { carp: todas, t: marcaTxt(titulo(n), ps), s: marcaTxt(p > 24 ? '…' + tx.slice(p - 14, p + 80) : resumen(n), ps) }); }).join('')}</div>` : `<div class="vacio">${ICO.busca}No hay nada con «${esc(q)}»</div>`; pintaImgs(cu); return; }
+    let ns = base.filter((n) => st === 'todas' || (n.kind === f.kind && (n.data.st || 0) === +st)).sort(POR[AJ.por][1]); const vista = f ? f.vista || (k ? 'rejilla' : AJ.vista) : AJ.vista; if (k) ns.sort((a, b) => terminada(a) - terminada(b));
+    cu.innerHTML = `${k && base.length ? `<div class="seg"><button data-st="todas" class="${st === 'todas' ? 'on' : ''}">Todas</button>${k.st.map((s, i) => `<button data-st="${i}" class="${st === String(i) ? 'on' : ''}">${s}</button>`).join('')}</div>` : ''}${todas ? htmlRescate() : ''}` + (!ns.length ? `<div class="vacio">${ICO.todas}${base.length ? 'Nada por aquí todavía' : 'No hay notas. Toca el botón de abajo para escribir la primera.'}</div>` : vista === 'rejilla' ? (k ? `<div class="rej tres">${ns.map((n) => tesela(n, 1)).join('')}</div>` : grupos(ns).map(([g, x]) => `${g ? `<h2>${g}</h2>` : ''}<div class="rej">${x.map((n) => tesela(n)).join('')}</div>`).join('')) : (k ? [['', ns]] : grupos(ns)).map(([g, x]) => `${g ? `<h2>${g}</h2>` : ''}<div class="grupo">${x.map((n) => fila(n, { carp: todas })).join('')}</div>`).join(''))
+      + (todas && base.length >= 10 && Date.now() - (AJ.copia || AJ.inicio) > 30 * DIA ? '<button class="nor" data-act="copia" style="margin-top:16px">Hace más de un mes de tu última copia. Guardar una</button>' : '');
+    $$('[data-st]', cu).forEach((b) => { b.onclick = () => { st = b.dataset.st; c.pinta(); }; }); pintaImgs(cu);
   };
-  p.innerHTML = `<header class="cab"><span class="g">${esc(I0.nombre)}</span><span class="sp"></span><button class="ico" data-act="buscar" aria-label="Buscar">${ICO.busca}</button><button class="ico" data-act="ajustes" aria-label="Ajustes">${ICO.ajus}</button></header>
-  ${I0.orden.filter((x) => !I0.fuera.includes(x)).map((x) => Z[x]()).join('')}
-  ${vs.length >= 10 && Date.now() - (AJ.copia || AJ.inicio) > 30 * DIA ? '<button class="txt m" data-act="copia" style="margin-top:20px">Hace más de un mes de tu última copia. Guardar una</button>' : ''}`;
+  inp.addEventListener('input', () => { $('.scr', c.el).scrollTop = 0; c.pinta(); PIN.prueba(inp); }); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); }); bx.onclick = (e) => { e.preventDefault(); inp.value = ''; inp.blur(); c.pinta(); }; c.pinta(); return c;
+}
+function menuLista(c, f) {
+  const id = c.lista, k = f && KINDS[f.kind] && KINDS[f.kind].st, vista = f ? f.vista || (k ? 'rejilla' : AJ.vista) : AJ.vista;
+  abreHoja(`<div class="grupo">${op('mlVista', vista === 'lista' ? 'rej' : 'lista', vista === 'lista' ? 'Ver como cuadrícula' : 'Ver como lista')}${f ? op('editaCarp', 'lapiz', 'Editar carpeta', '', '', `data-id="${f.id}"`) : ''}${op('ajustes', 'ajus', 'Ajustes')}</div><h3 style="font-size:17px">Ordenar por</h3><div class="grupo">${Object.entries(POR).map(([p, [t]]) => op('mlPor', '', t, AJ.por === p ? ICO.ok : '', '', `data-p="${p}"`)).join('')}</div>`);
+  ACT.mlVista = () => { const v = vista === 'lista' ? 'rejilla' : 'lista'; if (f) { f.vista = v; guardaCarp(f); } else { AJ.vista = v; guardaAj(); } cierraHoja(); repinta(); }; ACT.mlPor = (b) => { AJ.por = b.dataset.p; guardaAj(); cierraHoja(); repinta(); };
+}
+ACT.papelera = () => {
+  const c = abreCapa('lista', '<div class="scr"></div><header class="cab"></header>');
+  c.pinta = () => { const ns = enPapelera(); $('.cab', c.el).innerHTML = `<button class="bt" data-act="atras" aria-label="Volver">${ICO.atras}</button><div class="tt">Eliminadas</div>${ns.length ? '<button class="bt tx" data-act="vaciar" style="color:var(--rojo)">Vaciar</button>' : '<span style="width:44px"></span>'}`; $('.scr', c.el).innerHTML = `<h1>Eliminadas</h1>${ns.length ? `<p class="agua" style="margin:-6px 4px 14px;font-size:15px">Se borran del todo a los 30 días.</p><div class="grupo">${ns.map((n) => `<div class="desl">${fila(n, { suelta: 1, act: 'deVuelta', papelera: 1 })}</div>`).join('')}</div>` : `<div class="vacio">${ICO.tira}Nada eliminado</div>`}`; pintaImgs(c.el); }; c.pinta();
 };
-PANT.carpetas = (p) => {
-  const vs = visibles(), cs = carpetasVis(), n0 = vs.filter((n) => !n.folder).length, pap = [...S.notes.values()].filter((n) => n.trashed && seVe(n)).length;
-  p.innerHTML = `<header class="cab"><span class="g" data-largo="pinAbrir" style="padding:10px 40px 10px 0">Carpetas</span><span class="sp"></span>${S.libre ? `<button class="txt" data-act="ocultar" style="padding-right:10px">${ICO.ojo}Ocultar</button>` : ''}<button class="ico" data-act="buscar" aria-label="Buscar">${ICO.busca}</button></header><div style="height:18px"></div>
-  ${look().carpetas === 'tarjetas' ? `<div class="caj">${cs.map((f) => { const ns = vs.filter((n) => n.folder === f.id).sort(porFecha); return `<button class="cj" style="${colorDe(f.tinta, look(), 2)}" data-act="carpeta" data-largo="editaCarp" data-id="${f.id}"><span class="g">${esc(f.name)}</span><small>${ns.length ? esc(ns.slice(0, 2).map(titulo).join(', ')) : 'Vacía'}</small><span class="n">${ns.length}${f.secret ? ICO.cand : ''}</span></button>`; }).join('')}</div>` : cs.map((f) => `<button class="nom" style="${colorDe(f.tinta)}" data-act="carpeta" data-largo="editaCarp" data-id="${f.id}"><span class="g">${esc(f.name)}</span>${f.secret ? ICO.cand : ''}<span class="n">${vs.filter((n) => n.folder === f.id).length}</span></button>`).join('')}
-  ${n0 ? `<button class="nom otra" data-act="carpeta" data-id=""><span class="g">Sin carpeta</span><span class="n">${n0}</span></button>` : ''}
-  <button class="txt" data-act="nuevaCarp" style="margin-top:18px">${ICO.mas}Nueva carpeta</button><br>
-  ${pap ? `<button class="txt m" data-act="papelera">${ICO.tira}Papelera (${pap})</button>` : ''}`;
-};
+ACT.vaciar = () => { const ns = enPapelera(); pregunta('Vaciar eliminadas', `Vas a borrar para siempre ${plural(ns.length, 'nota', 'notas')}. No se puede deshacer.`, 'Borrar para siempre', () => { for (const n of ns) { S.notes.delete(n.id); DB.del('notes', n.id).catch(falloGuardar); } repinta(); }, true); };
+ACT.deVuelta = (b) => { const n = S.notes.get(b.dataset.id); abreHoja(`<h3>${esc(titulo(n))}</h3><div class="grupo">${op('dvSi', 'deshacer', 'Recuperar')}${op('dvNo', 'tira', 'Borrar para siempre', '', 'r')}</div>`); ACT.dvSi = () => { n.trashed = 0; guarda(n, true); cierraHoja(); repinta(); aviso('Recuperada'); }; ACT.dvNo = () => { cierraHoja(); S.notes.delete(n.id); DB.del('notes', n.id).catch(falloGuardar); repinta(); }; };
 
-/* ---------- Rescate de ideas ---------- */
-const PLAZOS = [7, 21, 60, 120, 240];
-let RE = { dia: '', ids: [], hechos: 0 };
-function colaRescate() {
-  if (!AJ.rescate) return [];
-  const now = Date.now(), hoy = hoyKey();
-  const cand = visibles().filter((n) => !terminada(n) && !vacia(n));
-  const citas = cand.filter((n) => n.resc.cita && dias0(n.resc.at) <= now);
-  if (RE.dia !== hoy) RE = { dia: hoy, ids: [], hechos: 0 };
-  RE.ids = RE.ids.filter((id) => cand.some((n) => n.id === id && !n.resc.cita));
-  const faltan = AJ.rescate - RE.hechos - RE.ids.length;
-  if (faltan > 0) cand.filter((n) => !n.resc.cita && !RE.ids.includes(n.id) && now >= (n.resc.at || n.created + 3 * DIA) && now - n.updated > 2 * DIA).sort((a, b) => a.updated - b.updated).slice(0, faltan).forEach((n) => RE.ids.push(n.id));
-  return [...citas, ...RE.ids.map((id) => S.notes.get(id))];
+/* ---------- Buscar ---------- */
+function lev1(a, b) { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, f = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; } else { if (f++) return false; if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; } } } return f + (a.length - i) + (b.length - j) <= 1; }
+function buscaNotas(q, ns) { // sin tildes y perdonando una letra mal
+  const ps = norm(q).split(/\s+/).filter(Boolean);
+  return ns.map((n) => { const T = norm(titulo(n)), f = carpeta(n.folder), B = norm([textoDe(n), f ? f.name : '', n.kind === 'nota' ? '' : kindDe(n).n, ...Object.values(n.data).filter((v) => typeof v === 'string'), ...n.blocks.map((b) => b.name || '')].join(' ')); let pts = 0; for (const p of ps) { if (T.startsWith(p)) pts += 9; else if (T.includes(p)) pts += 6; else if (B.includes(p)) pts += 3; else if (p.length > 4 && (T + ' ' + B).split(/[^\p{L}\p{N}]+/u).some((w) => w.length > 3 && lev1(p, w.length > p.length + 1 ? w.slice(0, p.length) : w))) pts += 1; else return null; } return { n, pts }; }).filter(Boolean).sort((a, b) => b.pts - a.pts || b.n.updated - a.n.updated).map((x) => x.n);
 }
-let rescVisto = '';
+function marcaTxt(t, ps) { const c = [...t], m = c.map((x) => norm(x) || ' '); let pl = '', ix = []; m.forEach((s, i) => { for (const ch of s) { pl += ch; ix.push(i); } }); const on = new Set(); for (const p of ps) for (let i = pl.indexOf(p); i >= 0; i = pl.indexOf(p, i + 1)) for (let k = 0; k < p.length; k++) on.add(ix[i + k]); let o = '', d = false; c.forEach((x, i) => { if (on.has(i) !== d) { d = !d; o += d ? '<mark>' : '</mark>'; } o += esc(x); }); return o + (d ? '</mark>' : ''); }
+
+/* ---------- Rescate: una nota antigua al día ---------- */
+const PLAZOS = [7, 21, 60, 120, 240]; let RE = { dia: '', id: '', hecho: 0 };
+function deRescate() {
+  const now = Date.now(), hoy = hoyKey(), cand = visibles().filter((n) => !terminada(n) && !vacia(n)), cita = cand.find((n) => n.resc.cita && dias0(n.resc.at) <= now); if (cita) return cita; if (!AJ.rescate) return null; if (RE.dia !== hoy) RE = { dia: hoy, id: '', hecho: 0 }; if (RE.hecho) return null;
+  let n = cand.find((x) => x.id === RE.id && !x.resc.cita); if (!n) { n = cand.filter((x) => !x.resc.cita && now >= (x.resc.at || x.created + 4 * DIA) && now - x.updated > 3 * DIA).sort((a, b) => a.updated - b.updated)[0]; RE.id = n ? n.id : ''; } return n || null;
+}
 function htmlRescate() {
-  const q = colaRescate(), n = q[0]; if (!n) { rescVisto = ''; return ''; }
-  const anda = rescVisto !== n.id; rescVisto = n.id; const d = difDias(n.created), k = kindDe(n);
-  const cuando = n.resc.cita ? 'Me pediste que te lo recordara hoy' : d < 14 ? `Lo apuntaste hace ${d} días. ¿Sigue en pie?` : d < 60 ? `Lo apuntaste hace ${Math.round(d / 7)} semanas. ¿Sigue en pie?` : `Lo apuntaste hace ${Math.round(d / 30)} meses. ¿Sigue en pie?`;
-  return `<section class="resc" data-id="${n.id}"><div class="q">${cuando}</div><button class="t g" data-act="abre" data-id="${n.id}"><span class="sub ${anda ? 'anda' : ''}">${esc(titulo(n))}</span></button><div class="bs"><button class="txt" data-act="resGuarda" data-id="${n.id}">La guardo</button><button class="txt" data-act="resHecha" data-id="${n.id}">${k.st ? k.st[k.fin[0]] : 'Hecha'}</button><button class="txt m" data-act="resTira" data-id="${n.id}">La tiro</button></div></section>`;
+  const n = deRescate(); if (!n) return ''; const d = difDias(n.created), k = kindDe(n), t = n.resc.cita ? 'Me pediste recordártela hoy' : `¿Te acuerdas? Es de hace ${d < 14 ? d + ' días' : d < 60 ? Math.round(d / 7) + ' semanas' : Math.round(d / 30) + ' meses'}`;
+  return `<section class="resc"><div class="q">${ICO.reloj}${t}</div><button class="t" data-act="abre" data-id="${n.id}">${esc(titulo(n))}</button><div class="bs"><button data-act="resGuarda" data-id="${n.id}">Guardar</button><button data-act="resHecha" data-id="${n.id}">${k.st ? k.st[k.fin[0]] : 'Hecha'}</button><button class="r" data-act="resTira" data-id="${n.id}">Eliminar</button></div></section>`;
 }
-function sigueRescate(n) {
-  if (!n.resc.cita) RE.hechos++; RE.ids = RE.ids.filter((i) => i !== n.id); delete n.resc.cita;
-  n.resc.at = Date.now() + PLAZOS[Math.min(n.resc.n || 0, PLAZOS.length - 1)] * DIA; n.resc.n = (n.resc.n || 0) + 1; guarda(n, true); DB.put('meta', RE, 'rescate').catch(() => {});
-  const el = $('.resc'); if (el) el.classList.add('fuera'); setTimeout(repinta, quieto() ? 0 : 230);
-}
-ACT.resGuarda = (b) => { const n = S.notes.get(b.dataset.id); sigueRescate(n); aviso(`Guardada. Volverá el ${fecha(n.resc.at)}.`); };
+function sigueRescate(n) { if (!n.resc.cita) RE.hecho = 1; delete n.resc.cita; n.resc.at = Date.now() + PLAZOS[Math.min(n.resc.n || 0, PLAZOS.length - 1)] * DIA; n.resc.n = (n.resc.n || 0) + 1; guarda(n, true); DB.put('meta', RE, 'rescate').catch(() => {}); const e = $('.resc'); if (e) e.classList.add('fuera'); setTimeout(repinta, quieto() ? 0 : 230); }
+ACT.resGuarda = (b) => { const n = S.notes.get(b.dataset.id); sigueRescate(n); aviso(`Te la enseñaré otra vez el ${fecha(n.resc.at)}`); };
 ACT.resHecha = (b) => { const n = S.notes.get(b.dataset.id); ponHecha(n, true); sigueRescate(n); };
 ACT.resTira = (b) => { const n = S.notes.get(b.dataset.id); sigueRescate(n); tira(n); };
-function ponHecha(n, v) { const k = kindDe(n); if (k.st) n.data.st = v ? k.fin[0] : 0; n.done = v; toca(n); }
-function tira(n) { n.trashed = Date.now(); guarda(n, true); repinta(); aviso('En la papelera', 'Deshacer', () => { n.trashed = 0; guarda(n, true); repinta(); }); }
 
 /* ---------- Menú de una nota ---------- */
 let menuN = null;
 ACT.menuNota = (b) => {
-  const n = menuN = S.notes.get(b.dataset.id) || (Ed.n && Ed.n.id === b.dataset.id ? Ed.n : null); if (!n) return; const f = carpeta(n.folder);
-  if (n.trashed) return menuPapelera(n);
-  abreHoja(`<h3 class="g" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(titulo(n))}</h3>
-  <button class="op" data-act="mFija">${ICO.fija}${n.pin ? 'Quitar de fijadas' : 'Fijar arriba'}</button>
-  <button class="op" data-act="mMueve">${ICO.carp}Carpeta<span class="v">${f ? esc(f.name) : 'Sin carpeta'}</span></button>
-  <button class="op" data-act="mTipo">${ICO.ficha}Tipo de ficha<span class="v">${kindDe(n).n}</span></button>
-  <button class="op" data-act="mHecha">${ICO.ok}${terminada(n) ? 'Volver a pendiente' : kindDe(n).st ? `Marcar como ${kindDe(n).st[kindDe(n).fin[0]].toLowerCase()}` : 'Marcar como hecha'}</button>
-  <button class="op" data-act="mVuelve">${ICO.reloj}Que vuelva otro día${n.resc.cita ? `<span class="v">${fecha(n.resc.at)}</span>` : ''}</button>
-  <button class="op" data-act="mComparte">${ICO.comp}Compartir</button>
-  <button class="op r" data-act="mTira">${ICO.tira}Tirar a la papelera</button>`);
+  const n = menuN = S.notes.get(b.dataset.id) || (Ed.n && Ed.n.id === b.dataset.id ? Ed.n : null); if (!n) return; const f = carpeta(n.folder), k = kindDe(n);
+  abreHoja(`<h3 style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(titulo(n))}</h3><div class="trio"><button data-act="mFija">${ICO.fija}${n.pin ? 'No fijar' : 'Fijar'}</button><button data-act="mComparte">${ICO.comp}Compartir</button><button class="r" data-act="mTira">${ICO.tira}Eliminar</button></div>
+  <div class="grupo">${op('mMueve', 'carp', 'Carpeta', f ? esc(f.name) : 'Ninguna')}${op('mTipo', 'ficha', 'Ficha con portada', n.kind === 'nota' ? 'Ninguna' : k.n)}${op('mHecha', 'ok', terminada(n) ? 'Volver a pendiente' : k.st ? `Marcar como ${k.st[k.fin[0]].toLowerCase()}` : 'Marcar como hecha')}${op('mVuelve', 'reloj', 'Recordármela otro día', n.resc.cita ? fecha(n.resc.at) : '')}</div>`);
 };
 const trasMenu = () => { cierraHoja(); if (Ed.n === menuN && Ed.c) Ed.pinta(); repinta(); };
-ACT.mFija = () => { menuN.pin = !menuN.pin; guarda(menuN, true); trasMenu(); };
-ACT.mHecha = () => { ponHecha(menuN, !terminada(menuN)); trasMenu(); };
+ACT.mFija = () => { cierraHoja(); fijar(menuN); }; ACT.mHecha = () => { ponHecha(menuN, !terminada(menuN)); trasMenu(); }; ACT.mMueve = () => eligeCarpeta(menuN);
 ACT.mTira = () => { const n = menuN; cierraHoja(); if (Ed.n === n && Ed.c) cierraCapa(Ed.c); if (S.notes.has(n.id)) tira(n); };
-ACT.mMueve = () => eligeCarpeta(menuN);
-ACT.mTipo = () => abreHoja(`<h3 class="g">Tipo de ficha</h3>${Object.entries(KINDS).map(([k, v]) => `<button class="op" data-act="ponTipo" data-k="${k}">${ICO[v.ico]}${v.n}${menuN.kind === k ? `<span class="v">${ICO.ok}</span>` : ''}</button>`).join('')}`);
+ACT.mTipo = () => abreHoja(`<h3>Ficha con portada</h3><div class="grupo">${Object.entries(KINDS).map(([k, v]) => op('ponTipo', '', k === 'nota' ? 'Ninguna' : v.n, menuN.kind === k ? ICO.ok : '', '', `data-k="${k}"`)).join('')}</div>`);
 ACT.ponTipo = (b) => { menuN.kind = b.dataset.k; menuN.data.st = 0; toca(menuN); trasMenu(); };
 ACT.mVuelve = () => {
-  const d = new Date(), finde = (6 - d.getDay() + 7) % 7 || 7, manana = hoyKey(Date.now() + DIA);
-  abreHoja(`<h3 class="g">¿Cuándo quieres que vuelva?</h3><p>Ese día te la encontrarás en Inicio, subrayada. La app no puede mandarte notificaciones.</p>
-  ${[[1, 'Mañana'], [finde, 'El sábado'], [7, 'En una semana'], [30, 'En un mes'], [90, 'En tres meses']].map(([x, t]) => `<button class="op" data-act="vuelve" data-d="${x}">${t}<span class="v">${fecha(Date.now() + x * DIA)}</span></button>`).join('')}
-  <label class="op">Otro día<input class="v" type="date" id="vFecha" min="${manana}" style="min-width:150px;height:48px;text-align:right"></label>
-  ${menuN.resc.cita ? `<button class="op r" data-act="noVuelve">${ICO.x}Quitar el recordatorio</button>` : ''}`);
-  $('#vFecha').addEventListener('change', (e) => { if (e.target.value >= manana) ponCita(new Date(e.target.value + 'T00:00').getTime()); });
+  const d = new Date(), finde = (6 - d.getDay() + 7) % 7 || 7, man = hoyKey(Date.now() + DIA); abreHoja(`<h3>Recordármela</h3><p>Ese día saldrá la primera en «Todas las notas». La app no puede mandarte notificaciones.</p><div class="grupo">${[[1, 'Mañana'], [finde, 'El sábado'], [7, 'En una semana'], [30, 'En un mes']].map(([x, t]) => op('vuelve', '', t, fecha(Date.now() + x * DIA), '', `data-d="${x}"`)).join('')}<label class="op">Otro día<input class="v" type="date" id="vF" min="${man}" style="min-width:150px;height:40px;text-align:right"></label></div>${menuN.resc.cita ? `<div class="grupo">${op('noVuelve', 'x', 'Quitar recordatorio', '', 'r')}</div>` : ''}`);
+  $('#vF').addEventListener('change', (e) => { if (e.target.value >= man) ponCita(new Date(e.target.value + 'T00:00').getTime()); });
 };
 function ponCita(t) { menuN.resc.cita = true; menuN.resc.at = dias0(t); guarda(menuN, true); trasMenu(); aviso(`Volverá el ${fecha(t)}`); }
-ACT.vuelve = (b) => ponCita(Date.now() + b.dataset.d * DIA);
-ACT.noVuelve = () => { delete menuN.resc.cita; menuN.resc.at = Date.now() + 7 * DIA; guarda(menuN, true); trasMenu(); };
+ACT.vuelve = (b) => ponCita(Date.now() + b.dataset.d * DIA); ACT.noVuelve = () => { delete menuN.resc.cita; menuN.resc.at = Date.now() + 7 * DIA; guarda(menuN, true); trasMenu(); };
 ACT.mComparte = async () => {
-  const n = menuN, k = kindDe(n), ls = [titulo(n)]; if (k.st) ls.push(`${k.n}, ${k.st[n.data.st || 0].toLowerCase()}`);
-  for (const [id, lab] of k.f || []) if (n.data[id]) ls.push(`${lab}: ${n.data[id]}${id === 'nota' ? ' de 5' : ''}`);
-  const sinT = !(n.title || '').trim(); let salto = sinT;
-  for (const b of n.blocks) if (b.text) { let t = b.text; if (salto) { t = t.replace(/^\s*[^\n]*\n?/, ''); salto = false; if (!t.trim()) continue; } ls.push(b.t === 'todo' ? `${b.done ? '☑' : '☐'} ${t}` : t); }
-  const files = []; cierraHoja();
-  for (const b of n.blocks) if (b.f && files.length < 10) { const r = await DB.get('files', b.f); if (r) files.push(new File([r.buf], r.name || (b.t === 'audio' ? 'voz.m4a' : 'foto.jpg'), { type: r.type })); }
-  comparte({ text: ls.join('\n'), files });
+  const n = menuN, ls = [titulo(n)]; let salto = !(n.title || '').trim(); for (const b of n.blocks) if (b.text) { let t = b.text; if (salto) { t = t.replace(/^\s*[^\n]*\n?/, ''); salto = false; if (!t.trim()) continue; } ls.push(b.t === 'todo' ? `${b.done ? '☑' : '☐'} ${t}` : t); }
+  const files = []; cierraHoja(); for (const b of n.blocks) if (b.f && files.length < 10) { const r = await DB.get('files', b.f); if (r) files.push(new File([r.buf], r.name || (b.t === 'audio' ? 'audio.m4a' : 'foto.jpg'), { type: r.type })); } comparte({ text: ls.join('\n'), files });
 };
-async function comparte({ text, files }) {
-  const d = {}; if (text) d.text = text; if (files && files.length && navigator.canShare && navigator.canShare({ files })) d.files = files;
-  try { if (navigator.share) return await navigator.share(d); throw new Error('sin share'); }
-  catch (e) { if (e && e.name === 'AbortError') return; try { await navigator.clipboard.writeText(text || ''); aviso('Texto copiado'); } catch (x) { aviso('Este navegador no deja compartir'); } }
-}
-function menuPapelera(n) {
-  abreHoja(`<h3 class="g">${esc(titulo(n))}</h3><p>Se borrará del todo el ${fecha(n.trashed + 30 * DIA)}.</p><button class="op" data-act="recupera">${ICO.deshacer}Recuperar</button><button class="op r" data-act="borraYa">${ICO.tira}Borrar para siempre</button>`);
-  ACT.recupera = () => { n.trashed = 0; guarda(n, true); cierraHoja(); repinta(); aviso('Recuperada'); };
-  ACT.borraYa = () => { cierraHoja(); S.notes.delete(n.id); DB.del('notes', n.id).catch(falloGuardar); repinta(); };
-}
+async function comparte({ text, files }) { const d = {}; if (text) d.text = text; if (files && files.length && navigator.canShare && navigator.canShare({ files })) d.files = files; try { if (navigator.share) return await navigator.share(d); throw new Error('sin share'); } catch (e) { if (e && e.name === 'AbortError') return; try { await navigator.clipboard.writeText(text || ''); aviso('Texto copiado'); } catch (x) { aviso('Este navegador no deja compartir'); } } }
 
-/* ---------- Carpetas ---------- */
-function eligeCarpeta(n, luego) {
-  menuN = n;
-  abreHoja(`<h3 class="g">¿En qué carpeta?</h3>${carpetasVis().map((f) => `<button class="op c" style="${colorDe(f.tinta)}" data-act="ponCarp" data-id="${f.id}">${esc(f.name)}${n.folder === f.id ? `<span class="v">${ICO.ok}</span>` : ''}</button>`).join('')}<button class="op" data-act="ponCarp" data-id="">Sin carpeta</button><button class="op" data-act="nuevaCarpN">${ICO.mas}Nueva carpeta</button>`);
-  ACT.ponCarp = (b) => { meteEn(n, b.dataset.id || null); cierraHoja(); if (Ed.n === n && Ed.c) Ed.pinta(); repinta(); if (luego) luego(); };
-  ACT.nuevaCarpN = () => editaCarpeta(null, (f) => { meteEn(n, f.id); if (Ed.n === n && Ed.c) Ed.pinta(); repinta(); });
+/* ---------- Elegir y editar carpetas ---------- */
+function eligeCarpeta(n) {
+  menuN = n; abreHoja(`<h3>Mover a…</h3><div class="grupo">${carpetasVis().map((f) => op('ponCarp', 'carp', esc(f.name), n.folder === f.id ? ICO.ok : '', '', `data-id="${f.id}" style="${colorDe(f.tinta)}"`)).join('')}${op('ponCarp', 'arch', 'Sin carpeta', n.folder ? '' : ICO.ok, '', 'data-id=""')}</div><div class="grupo">${op('nuevaCarpN', 'carpM', 'Carpeta nueva')}</div>`);
+  ACT.ponCarp = (b) => { meteEn(n, b.dataset.id || null); trasMenu(); }; ACT.nuevaCarpN = () => editaCarpeta(null, (f) => { meteEn(n, f.id); if (Ed.n === n && Ed.c) Ed.pinta(); repinta(); });
 }
-function meteEn(n, id) { n.folder = id; const f = carpeta(id); if (f && f.kind && n.kind === 'nota') { n.kind = f.kind; n.data.st = n.done ? KINDS[f.kind].fin[0] : 0; } guarda(n, true); }
-ACT.nuevaCarp = () => editaCarpeta(null);
-ACT.editaCarp = (b) => { const f = carpeta(b.dataset.id); if (f) editaCarpeta(f); };
+function meteEn(n, id) { n.folder = id; const f = carpeta(id); if (f && KINDS[f.kind] && f.kind !== 'nota' && n.kind === 'nota') { n.kind = f.kind; n.data.st = n.done ? KINDS[f.kind].fin[0] : 0; } guarda(n, true); }
+ACT.nuevaCarp = () => editaCarpeta(null); ACT.editaCarp = (b) => { const f = carpeta(b.dataset.id); if (f) editaCarpeta(f); };
 function editaCarpeta(f, alCrear) {
-  const usa = S.folders.map((x) => x.tinta), e = f ? { ...f } : { name: '', tinta: (TINTAS.find((t) => !usa.includes(t[0])) || TINTAS[0])[0], kind: '', secret: false };
-  const s = abreHoja(`<h3 class="g">${f ? 'Editar carpeta' : 'Nueva carpeta'}</h3><input class="linea" id="cNom" placeholder="Nombre" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(e.name)}">
-  <div class="tintas" id="cTin" style="margin-top:16px">${TINTAS.map(([t, n]) => `<button data-t="${t}" class="${e.tinta === t ? 'on' : ''}" aria-label="${n}" style="${colorDe(t)}"><i></i></button>`).join('')}</div>
-  <label class="aju">Otro color<input type="color" id="cCol" value="${HEX.test(e.tinta) ? e.tinta : TINTAS.find((t) => t[0] === e.tinta)[2].toLowerCase()}"></label>
-  <div class="agua" style="font-size:16px;margin-top:8px">Lo que apuntes aquí será</div><div class="chips" id="cKind">${Object.entries(KINDS).map(([k, v]) => `<button class="chip ${(e.kind || 'nota') === k ? 'on' : ''}" data-k="${k}">${v.n}</button>`).join('')}</div>
-  <button class="aju ${e.secret ? 'on' : ''}" id="cSec"><span>Secreta<small>No sale en ningún sitio hasta poner tu PIN</small></span><span class="inter"></span></button>
-  ${f ? `<button class="aju" data-act="estetica" data-id="${f.id}" id="cEst"><span>Estética de esta carpeta<small>${f.est ? 'Tiene la suya' : 'Igual que el resto de la app'}</small></span><span class="sp"></span>${ICO.pincel}</button><div class="aju"><span>Posición</span><span class="sp"></span><button class="ico" id="cSube" aria-label="Subir">${ICO.sube}</button><button class="ico" id="cBaja" aria-label="Bajar">${ICO.baja}</button></div>` : ''}
-  <button class="lleno" id="cOk">${f ? 'Guardar cambios' : 'Crear carpeta'}</button>${f ? `<button class="op r" id="cDel" style="margin-top:6px">${ICO.tira}Borrar carpeta</button>` : ''}`);
-  const nom = $('#cNom'); if (!f) nom.focus();
-  const elige1 = (caja, fn) => $(caja).addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; $$('button', $(caja)).forEach((x) => x.classList.toggle('on', x === b)); fn(b); });
-  $('#cCol').addEventListener('input', (ev) => { e.tinta = ev.target.value; $$('#cTin button').forEach((x) => x.classList.remove('on')); });
-  elige1('#cTin', (b) => { e.tinta = b.dataset.t; }); elige1('#cKind', (b) => { e.kind = b.dataset.k === 'nota' ? '' : b.dataset.k; });
-  $('#cSec').addEventListener('click', () => { e.secret = !e.secret; $('#cSec').classList.toggle('on', e.secret); });
+  const usa = S.folders.map((x) => x.tinta), e = f ? { ...f } : { name: '', tinta: (TINTAS.find((t) => !usa.includes(t[0])) || TINTAS[0])[0], kind: '', secret: false }, libre = HEX.test(e.tinta);
+  abreHoja(`<h3>${f ? 'Editar carpeta' : 'Carpeta nueva'}</h3><input class="linea" id="cNom" placeholder="Nombre" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(e.name)}"><div class="grupo"><div class="aju"><div class="tintas" id="cTin">${TINTAS.map(([t, n, h]) => `<button data-t="${t}" class="${e.tinta === t ? 'on' : ''}" aria-label="${n}" style="--c:${h}"><i></i></button>`).join('')}</div></div>
+  <label class="aju"><span>Qué guardas aquí</span><select id="cKind" class="v" style="-webkit-appearance:none;appearance:none;color:var(--boli);font-weight:600;height:44px;text-align-last:right">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${(e.kind || 'nota') === k ? 'selected' : ''}>${v.pl}</option>`).join('')}</select></label>
+  <button class="aju ${e.secret ? 'on' : ''}" id="cSec"><span>Secreta<small>Solo se ve con tu PIN</small></span><span class="inter"></span></button>${f ? `<div class="aju"><span>Posición</span><span class="sp"></span><button class="ico" id="cS" aria-label="Subir">${ICO.sube}</button><button class="ico" id="cB" aria-label="Bajar">${ICO.baja}</button></div>` : ''}</div>
+  <button class="lleno" id="cOk">${f ? 'Guardar' : 'Crear carpeta'}</button>${f ? '<button class="nor" id="cDel" style="color:var(--rojo)">Borrar carpeta</button>' : ''}`);
+  const nom = $('#cNom'); if (!f) nom.focus(); if (libre) e.tinta = f.tinta; $('#cTin').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; e.tinta = b.dataset.t; $$('#cTin button').forEach((x) => x.classList.toggle('on', x === b)); }; $('#cKind').onchange = (ev) => { e.kind = ev.target.value === 'nota' ? '' : ev.target.value; }; $('#cSec').onclick = () => { e.secret = !e.secret; $('#cSec').classList.toggle('on', e.secret); };
   if (f) {
-    const mueve = (d) => { const cs = carpetasVis(), i = cs.findIndex((x) => x.id === f.id), j = i + d; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; const os = cs.map((x) => x.orden).sort((a, b) => a - b); cs.forEach((x, q) => { x.orden = os[q]; guardaCarp(x); }); e.orden = f.orden; repinta(); };
-    $('#cSube').addEventListener('click', () => mueve(-1)); $('#cBaja').addEventListener('click', () => mueve(1));
-    $('#cDel').addEventListener('click', () => { const ns = [...S.notes.values()].filter((n) => n.folder === f.id);
-      const borra = (tirar) => { cierraHoja(); for (const n of ns) { if (tirar && !n.trashed) n.trashed = Date.now(); n.folder = null; guarda(n, true); } S.folders = S.folders.filter((x) => x.id !== f.id); DB.del('folders', f.id).catch(falloGuardar); const c = capas.find((x) => x.carp === f.id); if (c) cierraCapa(c); repinta(); };
-      const vivas = ns.filter((n) => !n.trashed).length; if (!vivas) return borra(false);
-      abreHoja(`<h3 class="g">Borrar «${esc(f.name)}»</h3><p>Dentro hay ${plural(vivas, 'nota', 'notas')}.${f.secret ? ' Al borrar la carpeta dejarán de ser secretas.' : ''}</p><button class="op" id="dQ">${ICO.carp}Borrar la carpeta y quedarme las notas</button><button class="op r" id="dT">${ICO.tira}Borrar todo (las notas van a la papelera)</button>`);
-      $('#dQ').addEventListener('click', () => borra(false)); $('#dT').addEventListener('click', () => borra(true)); });
+    const mueve = (d) => { const cs = carpetasVis(), i = cs.findIndex((x) => x.id === f.id), j = i + d; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; const os = cs.map((x) => x.orden).sort((a, b) => a - b); cs.forEach((x, q) => { x.orden = os[q]; guardaCarp(x); }); e.orden = f.orden; repinta(); }; $('#cS').onclick = () => mueve(-1); $('#cB').onclick = () => mueve(1);
+    $('#cDel').onclick = () => { const ns = [...S.notes.values()].filter((n) => n.folder === f.id), vivas = ns.filter((n) => !n.trashed).length, borra = (tirar) => { cierraHoja(); for (const n of ns) { if (tirar && !n.trashed) n.trashed = Date.now(); n.folder = null; guarda(n, true); } S.folders = S.folders.filter((x) => x.id !== f.id); DB.del('folders', f.id).catch(falloGuardar); const c = capas.find((x) => x.lista === f.id); if (c) cierraCapa(c); repinta(); }; if (!vivas) return borra(false);
+      abreHoja(`<h3>Borrar «${esc(f.name)}»</h3><p>Dentro hay ${plural(vivas, 'nota', 'notas')}.${f.secret ? ' Al borrar la carpeta dejarán de ser secretas.' : ''}</p><div class="grupo">${op('bcQ', 'carp', 'Quedarme las notas')}${op('bcT', 'tira', 'Borrar también las notas', '', 'r')}</div>`); ACT.bcQ = () => borra(false); ACT.bcT = () => borra(true); };
   }
   const acaba = async () => {
-    e.name = nom.value.trim(); if (!e.name) { nom.focus(); aviso('Ponle un nombre a la carpeta'); return; }
-    if (e.secret && !(f && f.secret) && !PIN.reg) { nom.blur(); const ok = await PIN.crea(); if (!ok) { aviso('Sin PIN no puede ser secreta'); e.secret = false; } }
-    if (e.secret && !(f && f.secret)) S.libre = true;
-    let g = f; if (f) Object.assign(f, e); else { g = { ...e, id: uid(), orden: Math.max(0, ...S.folders.map((x) => x.orden)) + 1 }; S.folders.push(g); }
-    guardaCarp(g); cierraHoja(); if (alCrear) alCrear(g); repinta();
-    if (e.secret && !(f && f.antes)) { g.antes = 1; guardaCarp(g); aviso('Para verla: Carpetas, y mantén pulsado el título «Carpetas».'); }
+    e.name = nom.value.trim(); if (!e.name) { nom.focus(); return aviso('Ponle un nombre'); } const era = !!(f && f.secret); if (e.secret && !era && !PIN.reg) { nom.blur(); if (!(await PIN.crea())) { aviso('Sin PIN no puede ser secreta'); e.secret = false; } } if (e.secret && !era) S.libre = true;
+    let g = f; if (f) Object.assign(f, e); else { g = { ...e, id: uid(), orden: Math.max(0, ...S.folders.map((x) => x.orden)) + 1 }; S.folders.push(g); } delete g.est; guardaCarp(g); cierraHoja(); if (alCrear) alCrear(g); repinta(); if (e.secret && !era) aviso('Para verla, escribe tu PIN en Buscar');
   };
-  $('#cOk').addEventListener('click', acaba); nom.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') acaba(); }); return s;
+  $('#cOk').onclick = acaba; nom.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') acaba(); });
 }
-ACT.carpeta = (b) => abreCarpeta(b.dataset.id || null);
-function abreCarpeta(id) {
-  const c = abreCapa('dentro', '<header class="cab"></header><div class="scr"></div>', { carp: id, look: () => lookCarp(id) }); let st = 'todas', comp = false;
-  c.pinta = () => {
-    const f = id ? carpeta(id) : { name: 'Sin carpeta', tinta: 'negro', kind: '' }; if (!f) return;
-    const todas = visibles().filter((n) => (n.folder || null) === id), k = f.kind && KINDS[f.kind].st ? KINDS[f.kind] : null, o = AJ.orden[id || '-'] || {}, scr = $('.scr', c.el), y = scr.scrollTop;
-    const neg = todas.filter((n) => n.kind === 'negocio' && n.data.pot && n.data.esf && n.data.st !== 3), reja = k && k.portada && !o.lista;
-    let ns = todas.filter((n) => st === 'todas' || (n.kind === f.kind && (n.data.st || 0) === +st));
-    ns.sort((a, b2) => (b2.pin - a.pin) || (terminada(a) - terminada(b2)) || (o.por === 'az' ? titulo(a).localeCompare(titulo(b2), 'es') : o.por === 'nota' ? (b2.data.nota || 0) - (a.data.nota || 0) || porFecha(a, b2) : porFecha(a, b2)));
-    $('.cab', c.el).innerHTML = `<button class="ico" data-act="atras" aria-label="Volver">${ICO.atras}</button><span class="sp"></span><button class="ico" id="cMenu" aria-label="Opciones">${ICO.puntos}</button>`;
-    $('#cMenu', c.el).onclick = () => {
-      abreHoja(`<h3 class="g">${esc(f.name)}</h3>${[['rec', 'Lo último primero'], ['az', 'De la A a la Z'], ['nota', 'Mejor nota primero']].map(([v, t]) => `<button class="op" data-o="${v}">${t}${(o.por || 'rec') === v ? `<span class="v">${ICO.ok}</span>` : ''}</button>`).join('')}${k && k.portada ? `<button class="op" data-o="vista">${reja ? ICO.lista + 'Ver como lista' : ICO.foto + 'Ver portadas'}</button>` : ''}${id ? `<button class="op" data-act="estetica" data-id="${id}">${ICO.pincel}Estética de esta carpeta</button><button class="op" data-act="editaCarp" data-id="${id}">${ICO.lapiz}Editar carpeta</button>` : ''}`);
-      $$('[data-o]', hoja.s).forEach((b) => { b.onclick = () => { if (b.dataset.o === 'vista') o.lista = !!reja; else o.por = b.dataset.o; AJ.orden[id || '-'] = o; guardaAj(); cierraHoja(); c.pinta(); }; });
-    };
-    const L = c.look(), hf = tintaHex(f.tinta, L.papel, 1.7); scr.style.cssText = `${colorDe(f.tinta, L)};--cf:${hf};--cfs:${sobreColor(hf)}`;
-    scr.innerHTML = `<h1 class="g gran" style="color:var(--c)">${esc(f.name)}</h1>
-    ${k && todas.length ? `<div class="est" style="--boli:var(--c);margin-top:-12px"><button data-st="todas" class="${st === 'todas' && !comp ? 'on' : ''}">Todas</button>${k.st.map((s, i) => `<button data-st="${i}" class="${st === String(i) && !comp ? 'on' : ''}">${s} ${todas.filter((n) => n.kind === f.kind && (n.data.st || 0) === i).length || ''}</button>`).join('')}${neg.length > 1 ? `<button data-st="comp" class="${comp ? 'on' : ''}">Comparar</button>` : ''}</div>` : ''}
-    ${comp && neg.length > 1 ? htmlComparar(neg) : !ns.length ? `<p class="vacio">${todas.length ? 'Nada por aquí todavía.' : 'Está vacía. Toca el + para apuntar lo primero.'}</p>` : reja ? `<div class="rej">${ns.map((n) => portada(n)).join('')}</div>` : filas(ns, { sinCarp: 1, e: L })}`;
-    $$('[data-st]', scr).forEach((b) => { b.onclick = () => { comp = b.dataset.st === 'comp'; if (!comp) st = b.dataset.st; const x = $('.est', scr).scrollLeft; c.pinta(); $('.est', scr).scrollLeft = x; }; });
-    if (!$('.flota', c.el)) { const m = document.createElement('button'); m.className = 'flota mas'; m.dataset.act = 'nuevaEn'; m.dataset.id = id || ''; m.setAttribute('aria-label', 'Nueva nota aquí'); m.innerHTML = ICO.mas; m.style.cssText = 'position:absolute;bottom:calc(var(--zb) + 14px);z-index:2'; c.el.append(m); }
-    { const m = $('.flota', c.el), h = f.est || !id ? '' : tintaHex(f.tinta, L.papel, 2); m.style.background = h; m.style.color = h ? sobreColor(h) : ''; m.style[L.lado === 'izq' ? 'left' : 'right'] = '24px'; m.style[L.lado === 'izq' ? 'right' : 'left'] = 'auto'; }
-    scr.scrollTop = y; pintaImgs(scr);
-  };
-  c.pinta();
-}
-function portada(n) {
-  const m = n.cover || (mediaDe(n) && mediaDe(n).t === 'img' && mediaDe(n).f), k = kindDe(n);
-  return `<button data-act="abre" data-largo="menuNota" data-id="${n.id}" class="${terminada(n) ? 'hecha' : ''}"><span class="cv g">${m ? `<img alt="" data-f="${m}" data-m="1">` : esc(titulo(n).slice(0, 60))}</span><small>${m ? esc(titulo(n)) : k.st ? k.st[n.data.st || 0] : hace(n.updated)}</small></button>`;
-}
-function htmlComparar(ns) {
-  const usados = {};
-  return `<p class="agua" style="margin-top:14px">Arriba a la izquierda está lo que más puede dar con menos esfuerzo.</p><div class="comp"><div class="zona"></div><span class="ej" style="left:8px;top:-2px">Más potencial</span><span class="ej" style="right:0;bottom:4px">Más esfuerzo</span>${ns.map((n) => {
-    const k = n.data.esf + '/' + n.data.pot, i = usados[k] = (usados[k] || 0) + 1, x = 8 + (n.data.esf - 1) * 21, y = 90 - (n.data.pot - 1) * 19.5 + (i - 1) * 6.5;
-    return `<button class="pt ${n.data.esf > 3 ? 'izq' : ''}" style="left:${x}%;top:${y}%" data-act="abre" data-id="${n.id}"><i></i><span>${esc(titulo(n))}</span></button>`; }).join('')}</div>`;
-}
-ACT.papelera = () => {
-  const c = abreCapa('dentro', '<header class="cab"></header><div class="scr"></div>');
-  c.pinta = () => { const ns = [...S.notes.values()].filter((n) => n.trashed && seVe(n)).sort((a, b) => b.trashed - a.trashed);
-    $('.cab', c.el).innerHTML = `<button class="ico" data-act="atras" aria-label="Volver">${ICO.atras}</button><span class="sp"></span>${ns.length ? '<button class="txt r" data-act="vaciar" style="padding-right:14px">Vaciar</button>' : ''}`;
-    $('.scr', c.el).innerHTML = `<h1 class="g gran">Papelera</h1>${ns.length ? '<p class="agua" style="margin-bottom:12px">Lo que tiras se queda aquí 30 días.</p>' : '<p class="vacio">Vacía.</p>'}${filas(ns).replaceAll('data-act="abre"', 'data-act="menuNota"')}`; pintaImgs(c.el); };
-  ACT.vaciar = () => { const ns = [...S.notes.values()].filter((n) => n.trashed && seVe(n)); pregunta('Vaciar la papelera', `Vas a borrar para siempre ${plural(ns.length, 'nota', 'notas')}. No se puede deshacer.`, 'Borrar para siempre', () => { for (const n of ns) { S.notes.delete(n.id); DB.del('notes', n.id).catch(falloGuardar); } repinta(); }, true); };
-  c.pinta();
-};

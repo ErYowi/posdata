@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.1';
+const VERSION = '2.0';
 /* ---------- Utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,7 +25,7 @@ const mmss = (s) => { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + 
 const peso = (b) => (b > 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches || (!!AJ.est && look().anima === false);
+const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO = {
   mas: I('<path d="M12 5v14M5 12h14"/>'), atras: I('<path d="M15 5l-7 7 7 7"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -51,20 +51,18 @@ const ICO = {
   goma: I('<path d="M8.500 19.500l-4-4a1.800 1.800 0 010-2.500l8-8a1.800 1.800 0 012.500 0l4.500 4.500a1.800 1.800 0 010 2.500l-7.500 7.500zM8.500 9l7 7M8 19.500h12"/>'),
   flecha: I('<path d="M5 19L19 5M10 5h9v9"/>'), rotu: I('<path d="M9 14.500L15.500 4l4.500 3-6.500 10zM9 14.500l4.500 2.500-2 2.500H6z"/>'), borrar: I('<path d="M9 6h11v12H9l-5.500-6zM12 9.500l5 5M17 9.500l-5 5"/>'), ojo: I('<path d="M4 4l16 16M10 6.200A9 9 0 0112 6c5 0 8.500 6 8.500 6a14 14 0 01-2.700 3.300M6.300 8A14 14 0 003.500 12S7 18 12 18a8 8 0 003.700-.9M10 10.200a2.700 2.700 0 003.800 3.800"/>'),
   letra: I('<path d="M4 18l5-12 5 12M5.700 14h6.600M15.500 18l2.800-7 2.700 7M16.400 15.800h3.800"/>'), arch: I('<path d="M7 3.500h6.500L18 8v10.500a2 2 0 01-2 2H7a2 2 0 01-2-2v-13a2 2 0 012-2zM13 3.500V8.500h5"/>'),
+  escribe: I('<path d="M19 12.500V18a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5.500"/><path d="M9.500 14.500l.6-2.700 8-8a1.550 1.550 0 012.200 2.200l-8 8z"/>'), sig: I('<path d="M9.500 5.500l6.500 6.500-6.500 6.500"/>'), carpM: I('<path d="M3.500 7a2 2 0 012-2h3.800l2 2.500h7.200a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2zM12 10.800v5M9.500 13.300h5"/>'), todas: I('<path d="M4 13.500V17a2 2 0 002 2h12a2 2 0 002-2v-3.500M4 13.500l2.200-7A2 2 0 018.100 5h7.800a2 2 0 011.900 1.500l2.200 7M4 13.500h4.500a3.500 3.500 0 007 0H20"/>'), rej: I('<rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"/>'),
 };
-const TINTAS = [['azul', 'Azul boli', '#2438C9'], ['verde', 'Verde botella', '#0B6B4F'], ['rojo', 'Rojo corrector', '#C4202F'], ['violeta', 'Violeta', '#6B2FB3'], ['petroleo', 'Petróleo', '#0A6A85'], ['naranja', 'Naranja tostado', '#A94A00'], ['rosa', 'Rosa', '#B5216F'], ['negro', 'Negro', '#14183A']];
+const TINTAS = [['amarillo', 'Amarillo', '#F2A20C'], ['naranja', 'Naranja', '#F0701A'], ['rojo', 'Rojo', '#E5383B'], ['rosa', 'Rosa', '#E0468B'], ['violeta', 'Violeta', '#8A4FE0'], ['azul', 'Azul', '#2F6BFF'], ['petroleo', 'Turquesa', '#0E9AA7'], ['verde', 'Verde', '#22A35A'], ['negro', 'Gris', '#73737D']];
 
-/* ---------- Fichas especiales ---------- */
+/* ---------- Fichas con portada ---------- */
 const DONDE = ['Netflix', 'HBO Max', 'Prime Video', 'Disney+', 'Movistar+', 'Cine', 'Otro sitio'];
 const KINDS = {
-  nota: { n: 'Nota normal', ico: 'letra', ph: '¿Qué no quieres olvidar?' },
-  peli: { n: 'Película', ico: 'ficha', ph: 'Título de la película', st: ['Pendiente', 'Vista'], fin: [1], wiki: 'película', portada: 1, f: [['nota', 'Mi nota', 'estrellas', 1], ['donde', 'Dónde verla', 'chips', DONDE], ['quien', 'Me la dijo', 'texto', 'Quién te la recomendó']] },
-  serie: { n: 'Serie', ico: 'ficha', ph: 'Título de la serie', st: ['Pendiente', 'Viendo', 'Vista'], fin: [2], wiki: 'serie de televisión', portada: 1, f: [['nota', 'Mi nota', 'estrellas', 2], ['temp', 'Temporada', 'pasos', 1], ['cap', 'Capítulo', 'pasos', 1], ['donde', 'Dónde verla', 'chips', DONDE], ['quien', 'Me la dijo', 'texto', 'Quién te la recomendó']] },
-  juego: { n: 'Juego', ico: 'ficha', ph: 'Nombre del juego', st: ['Quiero jugarlo', 'Jugando', 'Pasado', 'Dejado'], fin: [2, 3], wiki: 'videojuego', portada: 1, f: [['nota', 'Mi nota', 'estrellas', 1], ['plat', 'Plataforma', 'chips', ['Switch', 'iPhone', 'PC', 'PlayStation', 'Xbox', 'Roblox', 'Otra']], ['precio', 'Precio', 'texto', 'Por ejemplo, 39,99 €']] },
-  negocio: { n: 'Negocio', ico: 'ficha', ph: 'La idea en una frase', st: ['Idea', 'Probando', 'En marcha', 'Descartada'], fin: [2, 3], f: [['pot', 'Potencial', 'escala'], ['esf', 'Esfuerzo', 'escala'], ['paso', 'Siguiente paso', 'texto', 'Lo primero que harías'], ['coste', 'Para empezar', 'texto', 'Dinero que hace falta']] },
-  libro: { n: 'Libro', ico: 'ficha', ph: 'Título del libro', st: ['Pendiente', 'Leyendo', 'Leído'], fin: [2], wiki: 'libro', portada: 1, f: [['nota', 'Mi nota', 'estrellas', 2], ['autor', 'Autor', 'texto', 'Quién lo escribe'], ['quien', 'Me lo dijo', 'texto', 'Quién te lo recomendó']] },
-  sitio: { n: 'Sitio', ico: 'ficha', ph: 'Nombre del sitio', st: ['Quiero ir', 'He ido'], fin: [1], f: [['nota', 'Mi nota', 'estrellas', 1], ['lugar', 'Dónde está', 'lugar', 'Calle, ciudad o país'], ['quien', 'Me lo dijo', 'texto', 'Quién te lo recomendó']] },
-  compra: { n: 'Compra', ico: 'ficha', ph: 'Qué quieres comprar', st: ['La quiero', 'Comprada'], fin: [1], f: [['precio', 'Precio', 'texto', 'Por ejemplo, 25 €'], ['tienda', 'Tienda', 'texto', 'Dónde la viste']] },
+  nota: { n: 'Nota normal', pl: 'Notas' },
+  peli: { n: 'Película', pl: 'Películas', ph: 'Título de la película', st: ['Pendiente', 'Vista'], fin: [1], wiki: 'película', donde: ['Dónde verla', DONDE] },
+  serie: { n: 'Serie', pl: 'Series', ph: 'Título de la serie', st: ['Pendiente', 'Viendo', 'Vista'], fin: [2], wiki: 'serie de televisión', donde: ['Dónde verla', DONDE], cap: 1 },
+  juego: { n: 'Juego', pl: 'Juegos', ph: 'Nombre del juego', st: ['Pendiente', 'Jugando', 'Pasado'], fin: [2, 3], wiki: 'videojuego', plat: ['Plataforma', ['Switch', 'iPhone', 'PC', 'PlayStation', 'Xbox', 'Roblox', 'Otra']] },
+  libro: { n: 'Libro', pl: 'Libros', ph: 'Título del libro', st: ['Pendiente', 'Leyendo', 'Leído'], fin: [2], wiki: 'libro' },
 };
 const kindDe = (n) => KINDS[n.kind] || KINDS.nota;
 
@@ -101,54 +99,47 @@ function falloGuardar(e) {
 }
 
 /* ---------- Estado ---------- */
-const S = { notes: new Map(), folders: [], libre: false, tab: 'inicio' };
-const AJ0 = { rescate: 3, orden: {}, copia: 0, inicio: 0, letraF: null, par: false };
-let AJ = { ...AJ0 }; // la estética (est, noche, mios, ini) se completa al arrancar
-function leeAj(a) {
-  a = a || {}; const v = { ...AJ0 }; for (const k of Object.keys(AJ0)) if (a[k] !== undefined) v[k] = a[k]; v.rescate = num(v.rescate, 0, 5, 3); if (!v.orden || typeof v.orden !== 'object') v.orden = {}; v.letraF = idOk(v.letraF);
-  v.est = a.est ? sanea(a.est) : temaDe('papel'); v.noche = a.noche ? sanea(a.noche) : a.est ? null : temaDe('negro');
-  if (!a.est && a.tinta) { const t = TINTAS.find((x) => x[0] === a.tinta); if (t) v.est.acento = t[2]; v.est.hoja = uno(a.hoja, HOJAS, 'lisa'); v.est.k = num(a.k, 0.85, 1.35, 1); if (a.papel === 'negro') { v.est = { ...v.noche }; v.noche = null; } else if (a.papel === 'blanco') v.noche = null; } // ajustes de la 1.0
-  v.mios = (Array.isArray(a.mios) ? a.mios : []).filter((m) => m && idOk(m.id)).map((m) => ({ id: m.id, nombre: String(m.nombre).slice(0, 24), est: sanea(m.est) })); v.ini = saneaIni(a.ini); return v;
+const S = { notes: new Map(), folders: [], libre: false };
+const AJ0 = { modo: 'auto', tinta: '#F2A20C', fondoF: null, velo: 0.7, k: 1, vista: 'lista', por: 'edit', rescate: true, copia: 0, inicio: 0 };
+let AJ = { ...AJ0 };
+const HEX = /^#[0-9a-f]{6}$/i, idOk = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null), num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d);
+function leeAj(a) { // también entiende los ajustes de la versión 1
+  a = a && typeof a === 'object' ? a : {}; const o = { ...AJ0 }, e = a.est && typeof a.est === 'object' ? a.est : null;
+  if (['auto', 'claro', 'oscuro'].includes(a.modo)) o.modo = a.modo; if (HEX.test(a.tinta)) o.tinta = a.tinta; o.fondoF = idOk(a.fondoF) || (e && e.fondo === 'foto' ? idOk(e.fondoF) : null); o.velo = num(a.velo, 0.3, 0.95, 0.7); o.k = num(a.k, 0.88, 1.3, 1);
+  if (a.vista === 'rejilla') o.vista = 'rejilla'; if (['edit', 'crea', 'az'].includes(a.por)) o.por = a.por; o.rescate = a.rescate !== false && a.rescate !== 0; o.copia = +a.copia || 0; o.inicio = +a.inicio || 0; return o;
 }
-// Archivos que usa la estética: que no los borre la limpieza y que vayan en la copia
-const archivosEst = () => [AJ.letraF, ...[AJ.est, AJ.noche, ...AJ.mios.map((m) => m.est), ...S.folders.map((f) => f.est)].map((e) => e && e.fondoF)].filter(Boolean);
 const guardaAj = () => DB.put('meta', AJ, 'ajustes').catch(falloGuardar);
+// Notas de la versión 1: los tipos que ya no existen pasan a texto, sin perder nada
+function alDia(n) {
+  n.data = n.data && typeof n.data === 'object' ? n.data : {}; n.links = n.links || []; n.resc = n.resc || { at: 0, n: 0 }; n.blocks = Array.isArray(n.blocks) ? n.blocks : []; if (KINDS[n.kind]) return false;
+  const lab = { negocio: ['Idea', 'Probando', 'En marcha', 'Descartada'], sitio: ['Quiero ir', 'He ido'], compra: ['La quiero', 'Comprada'] }[n.kind], nom = { pot: 'Potencial', esf: 'Esfuerzo', paso: 'Siguiente paso', coste: 'Para empezar', lugar: 'Dónde está', quien: 'Me lo dijo', precio: 'Precio', tienda: 'Tienda', nota: 'Mi nota' }, ls = []; if (lab && n.data.st) ls.push('Estado: ' + lab[n.data.st]);
+  for (const k in nom) if (n.data[k]) ls.push(`${nom[k]}: ${n.data[k]}${['pot', 'esf', 'nota'].includes(k) ? ' de 5' : ''}`); if (lab && n.data.st && ((n.kind === 'negocio' && n.data.st > 1) || n.kind !== 'negocio')) n.done = true;
+  if (ls.length) n.blocks.unshift({ id: uid(), t: 'p', text: ls.join('\n') }); n.v1 = { kind: n.kind, data: n.data }; n.kind = 'nota'; n.data = {}; return true;
+}
 const carpeta = (id) => S.folders.find((f) => f.id === id) || null;
 const esSecreta = (n) => { const f = carpeta(n.folder); return !!(f && f.secret); };
-// Todo lo que se pinta pasa por aquí: lo secreto no sale en ningún sitio mientras esté cerrado
-const seVe = (n) => !!n && (S.libre || !esSecreta(n));
+const seVe = (n) => !!n && (S.libre || !esSecreta(n)); // lo secreto no sale en ningún sitio mientras esté cerrado
 const visibles = () => [...S.notes.values()].filter((n) => !n.trashed && seVe(n));
+const enPapelera = () => [...S.notes.values()].filter((n) => n.trashed && seVe(n)).sort((a, b) => b.trashed - a.trashed);
 const carpetasVis = () => S.folders.filter((f) => S.libre || !f.secret).sort((a, b) => a.orden - b.orden);
 const terminada = (n) => { const k = kindDe(n); return k.st ? k.fin.includes(n.data.st || 0) : !!n.done; };
 const textoDe = (n) => n.blocks.filter((b) => b.text).map((b) => b.text).join('\n');
-const mediaDe = (n) => n.blocks.find((b) => b.t === 'img' || b.t === 'video');
+const mediaDe = (n) => n.blocks.find((b) => b.t === 'img');
 function titulo(n) {
-  const t = (n.title || '').trim(); if (t) return t;
-  const l = textoDe(n).split('\n').map((x) => x.trim()).find(Boolean); if (l) return l.length > 90 ? l.slice(0, 88).trimEnd() + '…' : l;
-  const b = n.blocks.find((x) => x.f); if (!b) return n.cover ? kindDe(n).n : 'Nota vacía';
-  return b.t === 'audio' ? 'Nota de voz' : b.t === 'file' ? b.name : b.t === 'video' ? 'Vídeo' : b.dib ? 'Dibujo' : 'Foto';
+  const t = (n.title || '').trim(); if (t) return t; const l = textoDe(n).split('\n').map((x) => x.trim()).find(Boolean); if (l) return l.length > 90 ? l.slice(0, 88).trimEnd() + '…' : l;
+  const b = n.blocks.find((x) => x.f); if (!b) return n.cover ? kindDe(n).n : 'Nota nueva'; return b.t === 'audio' ? 'Audio' : b.t === 'file' ? b.name : b.t === 'video' ? 'Vídeo' : b.dib ? 'Dibujo' : 'Foto';
 }
 function resumen(n) {
-  const todos = n.blocks.filter((b) => b.t === 'todo' && b.text);
-  const ls = textoDe(n).split('\n').map((x) => x.trim()).filter(Boolean); if (!(n.title || '').trim()) ls.shift();
-  if (n.kind === 'negocio' && n.data.paso) return 'Siguiente paso: ' + n.data.paso;
-  if (todos.length) return `${todos.filter((b) => b.done).length} de ${todos.length} hechas. ${todos.filter((b) => !b.done).map((b) => b.text).slice(0, 3).join(', ')}`.trim();
-  return ls.join(' ').slice(0, 140) || n.data.desc || '';
+  const ls = textoDe(n).split('\n').map((x) => x.trim()).filter(Boolean); if (!(n.title || '').trim()) ls.shift(); const td = n.blocks.filter((b) => b.t === 'todo' && b.text);
+  if (td.length > 1) return `${td.filter((b) => b.done).length} de ${td.length} hechas`; if (ls.length) return ls.join(' ').slice(0, 140); if (n.data.desc) return n.data.desc; const f = n.blocks.filter((b) => b.t === 'img').length; return f ? plural(f, 'foto', 'fotos') : 'Sin más texto';
 }
-const TAG = /(^|[\s(])#([\p{L}\p{N}_-]{2,30})/gu;
-const tagsDe = (n) => [...new Set([...((n.title || '') + '\n' + textoDe(n)).matchAll(TAG)].map((m) => norm(m[2])))];
 const vacia = (n) => !(n.title || '').trim() && !n.cover && !n.blocks.some((b) => (b.text || '').trim() || b.f) && !Object.entries(n.data).some(([k, v]) => k !== 'st' && v);
 const nuevoP = (text = '') => ({ id: uid(), t: 'p', text });
-function creaNota(o = {}) {
-  const f = carpeta(o.folder), now = Date.now();
-  return { id: uid(), title: '', blocks: [nuevoP()], folder: null, kind: (f && f.kind) || 'nota', data: {}, pin: false, done: false, created: now, updated: now, trashed: 0, links: [], cover: null, resc: { at: 0, n: 0 }, ...o, nueva: true };
-}
+function creaNota(o = {}) { const f = carpeta(o.folder), now = Date.now(); return { id: uid(), title: '', blocks: [nuevoP()], folder: null, kind: (f && KINDS[f.kind] && f.kind) || 'nota', data: {}, pin: false, done: false, created: now, updated: now, trashed: 0, links: [], cover: null, resc: { at: 0, n: 0 }, ...o, nueva: true }; }
 const pend = new Map();
 function guarda(n, ya) {
-  if (n.nueva) { if (vacia(n)) return; delete n.nueva; }
-  S.notes.set(n.id, n); clearTimeout(pend.get(n.id));
-  const f = () => { pend.delete(n.id); DB.put('notes', n).catch(falloGuardar); };
-  if (ya) f(); else pend.set(n.id, setTimeout(f, 350));
+  if (n.nueva) { if (vacia(n)) return; delete n.nueva; } S.notes.set(n.id, n); clearTimeout(pend.get(n.id));
+  const f = () => { pend.delete(n.id); DB.put('notes', n).catch(falloGuardar); }; if (ya) f(); else pend.set(n.id, setTimeout(f, 350));
 }
 const toca = (n) => { n.updated = Date.now(); guarda(n); };
 function vuelca() { for (const id of [...pend.keys()]) { const n = S.notes.get(id); if (n) guarda(n, true); } }
@@ -185,6 +176,6 @@ async function guardaFoto(blob) {
 // Al arrancar: fuera la papelera de más de 30 días y los archivos que ya no usa nadie
 async function limpia(claves) {
   for (const n of [...S.notes.values()]) if (n.trashed && Date.now() - n.trashed > 30 * DIA) { S.notes.delete(n.id); await DB.del('notes', n.id); }
-  const usa = new Set(archivosEst()); for (const n of S.notes.values()) { if (n.cover) usa.add(n.cover); for (const b of n.blocks) { if (b.f) usa.add(b.f); if (b.base) usa.add(b.base); } }
+  const usa = new Set([AJ.fondoF].filter(Boolean)); for (const n of S.notes.values()) { if (n.cover) usa.add(n.cover); for (const b of n.blocks) { if (b.f) usa.add(b.f); if (b.base) usa.add(b.base); } }
   for (const k of claves) if (!usa.has(k)) { await DB.del('files', k); await DB.del('thumbs', k); }
 }

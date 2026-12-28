@@ -1,59 +1,3 @@
-/* ---------- Dictado (mismo motor que en Sueños, adaptado) ---------- */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const may1 = (t) => t.replace(/^(\s*[¿¡"«]?)(\p{Ll})/u, (m, a, b) => a + b.toUpperCase());
-const Dic = {
-  on: false, r: null, b: null, base: '', segs: [], gen: 0, ult: 0, dio: false, ini: 0, rein: 0, vueltas: 0,
-  empieza() {
-    if (Dic.on || !Ed.n) return;
-    if (!SR) { abreHoja('<h3 class="g">Dicta con el teclado</h3><p>Este navegador no deja dictar desde la app. Toca el texto y usa el micrófono del teclado del iPhone.</p><button class="lleno" data-act="cierraHoja">Entendido</button>'); return; }
-    const n = Ed.n; let b = Ed.foco && blDe(Ed.foco); if (!b) { b = n.blocks[n.blocks.length - 1]; if (!b || (b.t !== 'p' && b.t !== 'todo')) { b = nuevoP(); pon(b, n.blocks[n.blocks.length - 1]); } }
-    if (document.activeElement) document.activeElement.blur();
-    Object.assign(Dic, { b, on: true, base: (b.text || '').replace(/\s+$/, ''), segs: [], rein: 0, vueltas: 0, ult: Date.now(), habia: !!(b.text || '').trim() }); barra(); Dic.oye();
-  },
-  oye() {
-    const r = Dic.r = new SR(), gen = ++Dic.gen; Dic.dio = false; Dic.ini = Date.now(); r.lang = 'es-ES'; r.continuous = true; r.interimResults = true;
-    r.onresult = (e) => {
-      if (Dic.r !== r || !Dic.on) return; Dic.dio = true; Dic.late(); const now = Date.now();
-      for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i], t = ((x[0] && x[0].transcript) || '').trim(); if (!t) continue; let s = Dic.segs.find((q) => q.gen === gen && q.i === i); if (!s) { s = { gen, i, gap: now - Dic.ult }; Dic.segs.push(s); } s.text = t; s.final = x.isFinal; }
-      Dic.ult = now; Dic.escribe(Dic.compone());
-    };
-    r.onerror = (e) => { if (Dic.r === r && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) { Dic.on = false; barra(); abreHoja('<h3 class="g">Falta el permiso del micro</h3><p>Vuelve a tocar el micro y pulsa Permitir. Si no te lo pregunta, míralo en Ajustes del iPhone, Apps, Safari, Micrófono. También puedes dictar con el micrófono del teclado.</p><button class="lleno" data-act="cierraHoja">Entendido</button>'); } };
-    r.onend = () => {
-      if (Dic.r !== r || !Dic.on) return;
-      if (!Dic.dio && Date.now() - Dic.ini < 2500) { if (++Dic.rein > 4) return Dic.para('El micro no ha arrancado. Vuelve a tocarlo.'); setTimeout(() => Dic.on && Dic.oye(), 300); return; }
-      Dic.base = Dic.compone(); Dic.segs = []; if (++Dic.vueltas > 60) return Dic.para(); setTimeout(() => Dic.on && Dic.oye(), 100);
-    };
-    try { r.start(); } catch (e) { if (++Dic.rein > 4) Dic.para('El micro no ha arrancado. Vuelve a tocarlo.'); else setTimeout(() => Dic.on && Dic.oye(), 300); }
-  },
-  late() { $$('.ond i').forEach((i) => { i.style.height = 8 + Math.random() * 22 + 'px'; }); clearTimeout(Dic.lt); Dic.lt = setTimeout(() => $$('.ond i').forEach((i) => { i.style.height = ''; }), 350); },
-  orden(t, fin) {
-    let s = ' ' + t + ' ';
-    s = s.replace(/\s+punto y aparte\b/gi, '.\n').replace(/\s+(nuevo p[aá]rrafo|nueva l[ií]nea)\b/gi, '\n').replace(/\s+punto y seguido\b/gi, '.').replace(/\s+dos puntos\b/gi, ':').replace(/\s+cierra(r)? (la )?interrogaci[oó]n\b/gi, '?').replace(/\s+abre(r)? (la )?interrogaci[oó]n\s+/gi, ' ¿').replace(/\s+coma\b/gi, ',');
-    if (fin) s = s.replace(/\s+punto\s*$/i, '.');
-    return s.replace(/\s+([,.;:!?…])/g, '$1').replace(/\n\s+/g, '\n').trim().replace(/([.!?…]\s+|\n)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
-  },
-  junta(o, t, gap) {
-    if (!t) return o; if (!o.trim()) return may1(t.replace(/^[,.;:]\s*/, '')); o = o.replace(/[ \t]+$/, ''); const p = /^[,.;:!?…]/.test(t);
-    if (!p && !/[.!?…:;,\n]$/.test(o) && gap >= 1800) o += '.'; const f = /[.!?…\n]$/.test(o);
-    if (!p) t = f ? may1(t) : t.replace(/^\p{Lu}(?=\p{Ll}*(\s|$))/u, (m) => (Dic.propio(t) ? m : m.toLowerCase())); return o + (p || /\n$/.test(o) ? '' : ' ') + t;
-  },
-  propio(t) { const w = t.match(/^\p{L}+/u)[0]; return new RegExp('[\\p{Ll},]\\s+' + w + '\\b', 'u').test([...S.notes.values()].map((n) => n.title + ' ' + textoDe(n)).join(' ')); },
-  compone() {
-    const q = []; for (const s of Dic.segs) { if (!s.text) continue; const p = q[q.length - 1]; if (p && p.gen === s.gen) { const a = norm(p.text), b = norm(s.text); if (b.startsWith(a)) { q[q.length - 1] = { ...s, gap: p.gap }; continue; } if (a.endsWith(b)) continue; } q.push(s); }
-    return q.reduce((o, s) => Dic.junta(o, Dic.orden(s.text, s.final), s.gap), Dic.base);
-  },
-  escribe(t) { const b = Dic.b, ta = taDe(b.id); if (!ta) return; b.text = ta.value = t; alto(ta); aLaVista(ta); toca(Ed.n); },
-  para(msg) {
-    if (!Dic.on) return; const t = Dic.compone().trim(); Dic.on = false; try { Dic.r.stop(); } catch (e) {} const n = Ed.n, b = Dic.b;
-    if (n && taDe(b.id)) {
-      if (!n.title.trim() && b.t === 'p' && n.blocks.filter((x) => x.text).length <= 1 && t.length < 60 && !/[.\n?!]./.test(t) && !Dic.habia) { n.title = t.replace(/\.$/, ''); b.text = ''; Ed.pinta(); toca(n); } // frase corta = título
-      else Dic.escribe(t && b.t === 'p' && /[\p{L}\p{N}]$/u.test(t) ? t + '.' : t);
-    }
-    barra(); if (typeof msg === 'string') aviso(msg);
-  },
-};
-ACT.dicPara = () => Dic.para();
-
 /* ---------- Notas de voz ---------- */
 const Voz = {
   a: null, id: null, raf: 0, mr: null,
@@ -72,14 +16,14 @@ const Voz = {
   sigue(b, caja) { cancelAnimationFrame(Voz.raf); const f = () => { if (!Voz.a || Voz.a.paused || !caja.isConnected) return; Voz.onda($('canvas', caja), b, Voz.a.currentTime / (b.dur || Voz.a.duration || 1)); $('time', caja).textContent = mmss(Voz.a.currentTime); Voz.raf = requestAnimationFrame(f); }; f(); },
   para() { if (Voz.a) { Voz.a.pause(); const c = $(`#edBl [data-b="${Voz.id}"] .pl`); if (c) c.innerHTML = ICO.play; } Voz.a = null; Voz.id = null; if (Voz.mr) Voz.mr.tira(); },
   async graba() {
-    const n = Ed.n; Dic.para(); if (!window.MediaRecorder || !navigator.mediaDevices) { cierraHoja(); return aviso('Este navegador no deja grabar audio'); }
+    const n = Ed.n; if (!window.MediaRecorder || !navigator.mediaDevices) { cierraHoja(); return aviso('Este navegador no deja grabar audio'); }
     let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { cierraHoja(); return aviso('Sin permiso para usar el micro'); }
     if (Ed.n !== n) { st.getTracks().forEach((t) => t.stop()); return; }
     const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported(t)), mr = new MediaRecorder(st, tipo ? { mimeType: tipo } : {}), tr = [], amps = [], t0 = Date.now(); let fin = false, ac = null, an = null, bf, tm;
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(st).connect(an); bf = new Uint8Array(512); } catch (e) {}
     const acaba = () => { fin = true; clearInterval(tm); st.getTracks().forEach((t) => t.stop()); if (ac) ac.close().catch(() => {}); Voz.mr = null; };
     Voz.mr = { tira: () => { if (fin) return; mr.onstop = null; try { mr.stop(); } catch (e) {} acaba(); } };
-    abreHoja(`<h3 class="g">Grabando</h3><canvas id="gO" style="width:100%;height:90px;display:block"></canvas><p style="text-align:center;font-size:28px;color:var(--tinta);margin:14px 0" id="gT">0:00</p><button class="lleno" id="gF">Parar y guardar</button><button class="op" data-act="cierraHoja" style="justify-content:center">Descartar</button>`, { cierra: () => { if (Voz.mr) Voz.mr.tira(); } });
+    abreHoja(`<h3>Grabando</h3><canvas id="gO" style="width:100%;height:90px;display:block"></canvas><p style="text-align:center;font-size:28px;color:var(--tinta);margin:14px 0" id="gT">0:00</p><button class="lleno" id="gF">Parar y guardar</button><button class="nor" data-act="cierraHoja">Descartar</button>`, { cierra: () => { if (Voz.mr) Voz.mr.tira(); } });
     mr.ondataavailable = (e) => { if (e.data.size) tr.push(e.data); };
     mr.onstop = async () => { const dur = (Date.now() - t0) / 1000; acaba(); cierraHoja(); try { const m = Math.max(0.05, ...amps), b = { id: uid(), t: 'audio', dur, ond: amps.length > 160 ? Array.from({ length: 160 }, (_, i) => +(amps[Math.floor(i * amps.length / 160)] / m).toFixed(2)) : amps.map((v) => +(v / m).toFixed(2)) }; b.f = await guardaBlob(new Blob(tr, { type: mr.mimeType || tipo })); if (Ed.n === n) insMedia(b); else { n.blocks.push(b); guarda(n, true); } } catch (e) { falloGuardar(e); } };
     tm = setInterval(() => { let v = 0.1; if (an) { an.getByteTimeDomainData(bf); v = 0; for (const q of bf) v = Math.max(v, Math.abs(q - 128) / 128); } amps.push(v); $('#gT') && ($('#gT').textContent = mmss((Date.now() - t0) / 1000)); const cv = $('#gO'); if (cv) Voz.onda(cv, { ond: [...Array(70).fill(0.03), ...amps].slice(-70).map((q) => Math.min(1, q * 1.6)) }, 1); }, 90);
@@ -89,7 +33,7 @@ const Voz = {
 ACT.oir = (b) => Voz.oir(blDe(b.dataset.id));
 
 /* ---------- Dibujo: en blanco o encima de una foto ---------- */
-const COL = ['#14183A', '#2438C9', '#C4202F', '#0B6B4F', '#FFB400', '#FFFFFF'];
+const COL = ['#111114', '#2F6BFF', '#E5383B', '#22A35A', '#FFB400', '#FFFFFF'];
 const Dibujo = {
   util: 'pluma', col: 0, gr: 1,
   async abre(bloque, listo) { // bloque: foto o dibujo ya guardado; null = hoja en blanco
@@ -97,7 +41,7 @@ const Dibujo = {
     let img = null, W = 1200, H = 1500; const base = bloque ? (bloque.dib ? bloque.base : bloque.f) : null, tz = bloque && bloque.trazos ? structuredClone(bloque.trazos) : [], rh = [];
     if (base) { try { img = await cargaImg(await urlDe(base)); W = img.naturalWidth; H = img.naturalHeight; } catch (e) { return aviso('No se puede abrir la imagen'); } } else if (bloque && bloque.w) { W = bloque.w; H = bloque.h; }
     const U = Math.max(W, H) / 1500, el = document.createElement('div'); el.className = 'lienzo';
-    el.innerHTML = `<header class="cab"><button class="ico" data-act="dibX" aria-label="Salir sin guardar">${ICO.x}</button><span class="sp"></span><button class="ico" id="dU" aria-label="Deshacer">${ICO.deshacer}</button><button class="ico" id="dR" aria-label="Rehacer">${ICO.rehacer}</button><button class="txt" id="dOk" style="padding:0 14px;color:#2438C9">Guardar</button></header><div class="mesa"><div class="papel"><canvas></canvas><canvas></canvas></div></div><div class="uti"><div class="fi" id="dT">${[['pluma', 'dib', 'Pluma'], ['rotu', 'rotu', 'Subrayador'], ['flecha', 'flecha', 'Flecha'], ['goma', 'goma', 'Goma']].map(([u, i, t]) => `<button class="ico" data-u="${u}" aria-label="${t}">${ICO[i]}</button>`).join('')}<div class="gros" id="dG">${[7, 13, 21].map((s, i) => `<button data-g="${i}" aria-label="Grosor ${i + 1}"><i style="width:${s}px;height:${s}px"></i></button>`).join('')}</div></div><div class="fi tintas" id="dC">${COL.map((c, i) => `<button data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"><i></i></button>`).join('')}</div></div>`;
+    el.innerHTML = `<header class="cab"><button class="ico" data-act="dibX" aria-label="Salir sin guardar">${ICO.x}</button><span class="sp"></span><button class="ico" id="dU" aria-label="Deshacer">${ICO.deshacer}</button><button class="ico" id="dR" aria-label="Rehacer">${ICO.rehacer}</button><button class="txt" id="dOk" style="padding:0 14px;color:#B97700">Guardar</button></header><div class="mesa"><div class="papel"><canvas></canvas><canvas></canvas></div></div><div class="uti"><div class="fi" id="dT">${[['pluma', 'dib', 'Pluma'], ['rotu', 'rotu', 'Subrayador'], ['flecha', 'flecha', 'Flecha'], ['goma', 'goma', 'Goma']].map(([u, i, t]) => `<button class="ico" data-u="${u}" aria-label="${t}">${ICO[i]}</button>`).join('')}<div class="gros" id="dG">${[7, 13, 21].map((s, i) => `<button data-g="${i}" aria-label="Grosor ${i + 1}"><i style="width:${s}px;height:${s}px"></i></button>`).join('')}</div></div><div class="fi tintas" id="dC">${COL.map((c, i) => `<button data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"><i></i></button>`).join('')}</div></div>`;
     $('#aviso').classList.remove('on'); $('#app').append(el); if (!quieto()) el.animate([{ opacity: 0 }, { opacity: 1 }], 200);
     const mesa = $('.mesa', el), pap = $('.papel', el), [c1, c2] = $$('canvas', el), esc1 = Math.min(1, 1500 / Math.max(W, H)); for (const c of [c1, c2]) { c.width = W * esc1; c.height = H * esc1; } const x1 = c1.getContext('2d'), x2 = c2.getContext('2d');
     let z = 1, tx = 0, ty = 0, zf = 1;
