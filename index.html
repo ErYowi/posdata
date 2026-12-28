@@ -36,17 +36,36 @@ svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-wi
 #app{position:absolute;inset:0;max-width:640px;margin:0 auto;overflow:hidden;background:var(--papel)}
 
 #raiz{position:absolute;inset:0;background:var(--papel);overflow:hidden}
+/* Texto según lo que hay detrás: fondo, tarjeta, nota o botón de cristal */
+.raiz,.lista,.ajustes{--tinta:var(--tf);--agua:var(--af);--boli:var(--bf);color:var(--tinta)}
+:is(.raiz,.lista,.ajustes) :is(.grupo,.resc,.te .v){--tinta:var(--tt);--agua:var(--ta);--linea:var(--tl);--boli:var(--tb);--rojo:var(--tr);--suave:color-mix(in srgb,var(--tt) 12%,transparent);background:var(--hb);color:var(--tinta)}
+:is(.raiz,.lista,.ajustes) .grupo :is(.fila,.carp,.op,.aju){background:transparent}
+:is(.raiz,.lista,.ajustes) .grupo :is(.fila,.carp):active{background:var(--suave)}
+:is(.raiz,.lista,.ajustes) .desl.mov .fila{background:var(--mov)}
+.nota{--agua:var(--na);--boli:var(--nb)}
+.sube{--tinta:var(--mt);--agua:var(--ma);--boli:var(--mb);color:var(--tinta)}
+.bt,.bus,.herr{--tinta:var(--mt);--agua:var(--ma);color:var(--mt)}
+.seg .on{color:var(--mt)}
+.cu>.seg{background:var(--vidrio)!important;color:var(--mt)}
 /* Pantallas apiladas, como en el iPhone */
 .capa{position:absolute;inset:0;background:var(--papel);z-index:10;will-change:transform;overflow:hidden}
 .capa.nota{top:var(--vt);bottom:auto;height:var(--vh);background:var(--nota)}
 .fondo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .fondo img,.fondo i{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fondo b{position:absolute;inset:0;display:block}
+.fondo b.mv3{inset:-22% -34%;animation:mv3 17s ease-in-out infinite alternate}
+.fondo b.mv0,.fondo b.mv1,.fondo b.mv2{inset:-15%}
+.fondo b.mv0{animation:mv0 15s ease-in-out infinite alternate}.fondo b.mv1{animation:mv1 19s ease-in-out infinite alternate}.fondo b.mv2{animation:mv2 23s ease-in-out infinite alternate}
+@keyframes mv3{from{transform:rotate(-13deg) translateY(-7%)}to{transform:rotate(15deg) translateY(8%)}}
+@keyframes mv0{from{transform:translate(-14%,-6%)}to{transform:translate(12%,16%) scale(1.15)}}
+@keyframes mv1{from{transform:translate(12%,10%)}to{transform:translate(-10%,-14%) scale(1.2)}}
+@keyframes mv2{from{transform:translate(8%,-12%) scale(1.1)}to{transform:translate(-14%,8%)}}
 .fondo i{background:var(--papel);opacity:var(--tapa,.7)}
 .nota .fondo i{background:var(--nota);opacity:max(var(--tapa,.7),.86)}
 .scr{position:absolute;inset:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:calc(var(--zt) + 62px) 16px calc(var(--zb) + 96px)}
 .cab{position:absolute;left:0;right:0;top:0;height:calc(var(--zt) + 62px);padding:calc(var(--zt) + 8px) 16px 0;display:flex;align-items:center;gap:10px;z-index:3;pointer-events:none}
 .cab::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--cb,var(--papel)) 72%,transparent);opacity:0;transition:opacity .2s;z-index:-1}
-.nota .cab{--cb:var(--nota)}
+.nota .cab{--cb:var(--cn)}
 .baja .cab::before{opacity:.97}
 .cab>*{pointer-events:auto}
 .cab .tt{flex:1;text-align:center;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
@@ -72,12 +91,9 @@ h2:first-child{margin-top:6px}
 
 /* Listas agrupadas */
 .grupo{background:var(--hoja);border-radius:22px;overflow:hidden}
-.confoto .grupo{background:color-mix(in srgb,var(--hoja) 88%,transparent)}
 .desl{position:relative;overflow:hidden}
 .desl+.desl::before,.op+.op::before,.aju+.aju::before{content:"";position:absolute;left:16px;right:0;top:0;height:.6px;background:var(--linea);z-index:2}
 .fila{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;background:var(--hoja);touch-action:pan-y;min-height:66px}
-.confoto .fila{background:transparent}
-.confoto .desl.mov .fila{background:var(--hoja)}
 .fila:active{background:color-mix(in srgb,var(--hoja) 90%,var(--tinta))}
 .fila .c{flex:1;min-width:0}
 .fila .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -98,7 +114,6 @@ mark{background:var(--marca);color:inherit;border-radius:3px}
 
 /* Carpetas */
 .carp{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:6px 14px 6px 16px;background:var(--hoja)}
-.confoto .carp{background:transparent}
 .carp:active{background:color-mix(in srgb,var(--hoja) 90%,var(--tinta))}
 .carp+.carp::before{content:"";position:absolute;left:54px;right:0;top:0;height:.6px;background:var(--linea)}
 .carp>svg:first-child{color:var(--c,var(--boli));width:26px;height:26px}
@@ -109,7 +124,6 @@ mark{background:var(--marca);color:inherit;border-radius:3px}
 
 /* Rescate */
 .resc{background:var(--hoja);border-radius:22px;padding:14px 16px 4px;margin-bottom:8px;transition:.25s}
-.confoto .resc{background:color-mix(in srgb,var(--hoja) 88%,transparent)}
 .resc.fuera{opacity:0;transform:scale(.95)}
 .resc .q{display:flex;align-items:center;gap:7px;color:var(--boli);font-weight:600;font-size:15px}
 .resc .q svg{width:18px;height:18px}
@@ -127,8 +141,8 @@ mark{background:var(--marca);color:inherit;border-radius:3px}
 .te .v b{display:block;font-size:15px;color:var(--tinta);margin-bottom:4px;line-height:1.2;overflow-wrap:anywhere}
 .te .v p{white-space:pre-line;overflow:hidden;overflow-wrap:anywhere;max-height:100%}
 .tres .te .v{aspect-ratio:2/3;border-radius:12px}
-.tres .te .v.li{background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 68%,#000));color:#fff}
-.tres .te .v.li b{color:#fff}
+.tres .te .v.li.li{background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 68%,#000));color:#fff}
+.tres .te .v.li.li b{color:#fff}
 .te img{width:calc(100% + 26px);height:calc(100% + 26px);margin:-13px;object-fit:cover;display:block}
 .te small{display:block;text-align:center;font-size:14px;font-weight:600;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .te small+small{font-weight:400;color:var(--agua);font-size:13px;margin-top:0}
@@ -237,6 +251,25 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:27px;heigh
 .wl .fila{padding:9px 12px}
 .wl .s{white-space:normal}
 
+/* Elegir fondo */
+.mues{width:58px;height:38px;border-radius:11px;margin-left:auto;flex:none;box-shadow:0 0 0 1.5px var(--linea)}
+.fos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px}
+.fo{min-width:0}
+.fo i{display:block;aspect-ratio:9/15;border-radius:16px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tf) 28%,transparent),0 5px 16px rgba(0,0,0,.13);transition:transform .15s var(--cv)}
+.fo:active i{transform:scale(.95)}
+.fo.on i{box-shadow:0 0 0 2.5px var(--cb),0 0 0 5.5px var(--tf)}
+.fo small{display:block;text-align:center;font-size:13px;font-weight:500;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tinta)}
+.cols{display:flex;gap:10px;padding:7px 0 9px;flex-wrap:wrap}
+.cols label,.cols button{width:46px;height:46px;border-radius:15px;position:relative;box-shadow:inset 0 0 0 1.5px var(--linea);display:grid;place-items:center;overflow:hidden}
+.cols input,.lis input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.lis{display:grid;grid-template-columns:repeat(7,1fr);padding:10px 8px;gap:2px}
+.lis button,.lis label{height:46px;display:grid;place-items:center;position:relative}
+.lis i{width:33px;height:33px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.2px var(--linea)}
+.lis .mil{background:conic-gradient(#f44,#fb3,#4c4,#3af,#a4f,#f44)}
+.lis .on i{box-shadow:0 0 0 2.5px var(--mov),0 0 0 5px var(--tt)}
+.cuad{width:52px;height:34px;border-radius:10px;margin-left:auto;overflow:hidden;flex:none;-webkit-appearance:none;appearance:none}
+.cuad::-webkit-color-swatch-wrapper{padding:0}.cuad::-webkit-color-swatch{border:0;border-radius:10px}
+
 /* PIN */
 .ptos{display:flex;justify-content:center;gap:20px;margin:16px 0 22px}
 .ptos i{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--agua)}
@@ -303,7 +336,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:27px;heigh
 <div id="entra" aria-hidden="true"><svg viewBox="0 0 512 512"><defs><linearGradient id="ga" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFCB3D"/><stop offset="1" stop-color="#F59A0B"/></linearGradient><linearGradient id="gb" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#E9DCC3"/><stop offset="1" stop-color="#FFF9EC"/></linearGradient></defs><rect width="512" height="512" fill="url(#ga)"/><g class="hj"><g transform="rotate(-6 256 256)"><path d="M142 118h228a26 26 0 0126 26v178l-92 92H142a26 26 0 01-26-26V144a26 26 0 0126-26z" fill="#A85B00" opacity=".22" transform="translate(8 16)"/><path d="M142 104h228a26 26 0 0126 26v184l-92 92H142a26 26 0 01-26-26V130a26 26 0 0126-26z" fill="#fff"/><path d="M396 314h-66a26 26 0 00-26 26v66z" fill="url(#gb)"/><path class="fr" pathLength="1" d="M166 186c26-30 44-30 50-6s20 26 40 2 34-22 40 0 22 22 48-4" stroke="#2B2B33" stroke-width="21"/><path class="l1" pathLength="1" d="M168 262h150" stroke="#D9D9E0" stroke-width="19"/><path class="l2" pathLength="1" d="M168 322h82" stroke="#D9D9E0" stroke-width="19"/></g></g></svg></div>
 <script>
 'use strict';
-const VERSION = '2.0.1';
+const VERSION = '2.1';
 /* ---------- Utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -404,12 +437,13 @@ function falloGuardar(e) {
 
 /* ---------- Estado ---------- */
 const S = { notes: new Map(), folders: [], libre: false };
-const AJ0 = { modo: 'auto', tinta: '#F2A20C', fondoF: null, velo: 0.7, k: 1, vista: 'lista', por: 'edit', rescate: true, copia: 0, inicio: 0 };
+const AJ0 = { modo: 'auto', tinta: '#F2A20C', fondo: { t: 'no', c: ['#1E4BFF', '#E5254B'], f: 'v', mov: false }, tarj: 'normal', mios: [], fondoF: null, velo: 0.7, k: 1, vista: 'lista', por: 'edit', rescate: true, copia: 0, inicio: 0 };
 let AJ = { ...AJ0 };
 const HEX = /^#[0-9a-f]{6}$/i, idOk = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null), num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d);
+function sanaF(f) { if (!f || !['no', 'liso', 'dif', 'foto'].includes(f.t) || !Array.isArray(f.c)) return null; const c = f.c.filter((x) => HEX.test(x)).slice(0, 5); if (c.length < (f.t === 'dif' ? 2 : 1)) return null; return { t: f.t, c, f: ['v', 'd', 'r', 'm'].includes(f.f) ? f.f : 'v', mov: f.mov === true }; }
 function leeAj(a) { // también entiende los ajustes de la versión 1
   a = a && typeof a === 'object' ? a : {}; const o = { ...AJ0 }, e = a.est && typeof a.est === 'object' ? a.est : null;
-  if (['auto', 'claro', 'oscuro'].includes(a.modo)) o.modo = a.modo; if (HEX.test(a.tinta)) o.tinta = a.tinta; o.fondoF = idOk(a.fondoF) || (e && e.fondo === 'foto' ? idOk(e.fondoF) : null); o.velo = num(a.velo, 0.3, 0.95, 0.7); o.k = num(a.k, 0.88, 1.3, 1);
+  if (['auto', 'claro', 'oscuro'].includes(a.modo)) o.modo = a.modo; if (HEX.test(a.tinta)) o.tinta = a.tinta; o.fondoF = idOk(a.fondoF) || (e && e.fondo === 'foto' ? idOk(e.fondoF) : null); o.fondo = sanaF(a.fondo) || { ...AJ0.fondo, t: o.fondoF ? 'foto' : 'no' }; o.tarj = a.tarj === 'cristal' || HEX.test(a.tarj) ? a.tarj : 'normal'; o.mios = (Array.isArray(a.mios) ? a.mios : []).filter((m) => m && Array.isArray(m.c) && m.c.length > 1 && m.c.every((c) => HEX.test(c))).map((m) => ({ c: m.c.slice(0, 5), f: 'vdrm'.includes(m.f) && m.f ? m.f : 'v' })).slice(0, 60); o.velo = num(a.velo, 0.3, 0.95, 0.7); o.k = num(a.k, 0.88, 1.3, 1);
   if (a.vista === 'rejilla') o.vista = 'rejilla'; if (['edit', 'crea', 'az'].includes(a.por)) o.por = a.por; o.rescate = a.rescate !== false && a.rescate !== 0; o.copia = +a.copia || 0; o.inicio = +a.inicio || 0; return o;
 }
 const guardaAj = () => DB.put('meta', AJ, 'ajustes').catch(falloGuardar);
@@ -509,16 +543,41 @@ const mez = (a, b, t) => { const x = rgb(a), y = rgb(b); return aHex(x.map((v, i
 const luz = (h) => { const c = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const oscuro = () => AJ.modo === 'oscuro' || (AJ.modo === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
-function legible(c, min = 3.4) { const f = oscuro() ? '#1C1C1E' : '#F2F2F7', a = oscuro() ? '#FFFFFF' : '#000000'; for (let t = 0; t < 1; t += 0.05) { const m = mez(c, a, t); if (contraste(m, f) >= min) return m; } return a; }
+const peor = (c, fs) => Math.min(...fs.map((f) => contraste(c, f)));
+function legible(c, min, fs) { fs = fs || FON.card; const a = peor('#FFFFFF', fs) > peor('#000000', fs) ? '#FFFFFF' : '#000000'; for (let t = 0; t < 1; t += 0.05) { const m = mez(c, a, t); if (peor(m, fs) >= min) return m; } return a; }
+const mejor = (fs) => (peor('#FFFFFF', fs) >= peor('#111114', fs) ? '#FFFFFF' : '#111114');
+const alfa = (h, a) => `rgba(${rgb(h).join(',')},${a})`;
 const tintaHex = (t) => (HEX.test(t) ? t : (TINTAS.find((q) => q[0] === t) || TINTAS[0])[2]);
-const colorDe = (t) => `--c:${legible(tintaHex(t), 3)}`;
+const colorDe = (t, fs) => `--c:${legible(tintaHex(t), 3, fs)}`;
+// Mezcla en OKLab: del azul al rojo se pasa por morado, no por gris
+const okl = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.6300 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
+const deOkl = ([L, a, b]) => { const l = (L + 0.3963 * a + 0.2158 * b) ** 3, m = (L - 0.1056 * a - 0.0639 * b) ** 3, s = (L - 0.0895 * a - 1.2915 * b) ** 3; return aHex([4.0767 * l - 3.3077 * m + 0.2310 * s, -1.2685 * l + 2.6098 * m - 0.3413 * s, -0.0042 * l - 0.7034 * m + 1.7076 * s].map((v) => 255 * (v <= 0.0031308 ? 12.92 * Math.max(0, v) : 1.055 * v ** (1 / 2.4) - 0.055))); };
+function pasos(cs, n = 9) { if (cs.length < 2) return [cs[0]]; const ks = cs.map(okl); return Array.from({ length: n }, (_, i) => { const x = i / (n - 1) * (ks.length - 1), j = Math.min(ks.length - 2, Math.floor(x)), t = x - j; return t === 0 ? cs[j] : t === 1 ? cs[j + 1] : deOkl(ks[j].map((v, q) => v + (ks[j + 1][q] - v) * t)); }); }
+
+/* ---------- Fondos ---------- */
+const FORMAS = { v: 'Vertical', d: 'Diagonal', r: 'Círculo', m: 'Manchas' };
+const DIFS = [['Azul y rojo', ['#1E4BFF', '#E5254B']], ['Neón', ['#FF2FB9', '#5B2BFF', '#14B8F0'], 'm'], ['Atardecer', ['#2B1B6B', '#D93A7C', '#FF9A3C']], ['Aurora', ['#0B1E4D', '#0C8C93', '#6FE8A8']], ['Océano', ['#03256C', '#1FA5D9']], ['Fuego', ['#E3262E', '#FFB52E']], ['Uva', ['#4B1D95', '#C65BF5']], ['Galaxia', ['#12072B', '#6A1FB0', '#FF5FA2'], 'm'], ['Algodón', ['#FFC1E3', '#B9C9FF', '#BDF3FF'], 'm'], ['Caramelo', ['#FF8FC7', '#FFC46B'], 'd'], ['Sirena', ['#1BC8C8', '#8E5BFF'], 'd'], ['Tropical', ['#00B8A9', '#F8E16C', '#FF7B6B']], ['Menta', ['#C6F7E2', '#4FC9B0']], ['Limón', ['#F7F06B', '#7BD66A'], 'd'], ['Melocotón', ['#FFE0CC', '#FF9A8B']], ['Cielo', ['#6DBBFF', '#EAF6FF']], ['Rosa palo', ['#FBE3E9', '#DE92AC'], 'r'], ['Hielo', ['#F1F9FF', '#9CC9F5'], 'd'], ['Bosque', ['#0D3B2E', '#5FAF55']], ['Lava', ['#1A0508', '#C4221C', '#FF9A3C']], ['Medianoche', ['#050714', '#28337E']], ['Tormenta', ['#1F2937', '#7C8CA3'], 'd'], ['Café', ['#2B1A12', '#B07A4B']], ['Carbón', ['#0F0F11', '#4B4B52'], 'r'], ['Arcoíris', ['#FF5A5A', '#FFB52E', '#3CCB6C', '#2F9BFF', '#9B4DFF'], 'd']];
+const LISOS = ['#FFFFFF', '#F6E7C8', '#FFE66D', '#FFC24B', '#FF9A4D', '#FF6B5E', '#E5383B', '#A3162E', '#FFB3CF', '#F2569B', '#B0278F', '#C9B6FF', '#8A4FE0', '#4B1D95', '#A9D3FF', '#2F6BFF', '#17338F', '#7FE3E0', '#0E9AA7', '#0B4F5C', '#A8E6A1', '#22A35A', '#0F5132', '#8D6748', '#4A3222', '#C9CCD6', '#73737D', '#2A2A30'];
+const hayFondo = () => AJ.fondo.t !== 'no' && !(AJ.fondo.t === 'foto' && !AJ.fondoF);
+const FON = { card: ['#FFFFFF'], nota: ['#FFFFFF'], fondo: ['#F2F2F7'], cs: [] }; // colores que quedan detrás del texto en cada sitio
 function aplica() {
-  const R = document.documentElement, o = oscuro(); R.dataset.modo = o ? 'oscuro' : 'claro'; R.style.setProperty('--boli', legible(AJ.tinta)); R.style.setProperty('--lleno', AJ.tinta); R.style.setProperty('--sobre', contraste('#FFFFFF', AJ.tinta) >= 3 ? '#FFFFFF' : '#1B1300'); R.style.setProperty('--k', AJ.k); R.style.setProperty('--tapa', AJ.velo); document.body.classList.toggle('confoto', !!AJ.fondoF);
-  $('meta[name=theme-color]').content = o ? '#000000' : '#F2F2F7'; R.style.background = o ? '#000' : '#F2F2F7'; try { localStorage.setItem('posdata-fondo', o ? '#000000' : '#F2F2F7'); } catch (e) {} for (const el of [$('#raiz'), ...capas.map((c) => c.el)]) if (el) ponFondo(el);
+  const R = document.documentElement, o = oscuro(), B = o ? { p: '#000000', h: '#1C1C1E', n: '#000000', t: '#F5F5F7', a: '#9A9AA2' } : { p: '#F2F2F7', h: '#FFFFFF', n: '#FFFFFF', t: '#111114', a: '#6A6A72' }, hay = hayFondo(), color = hay && AJ.fondo.t !== 'foto', V = {};
+  let cs = color ? (AJ.fondo.t === 'liso' ? [AJ.fondo.c[0]] : AJ.fondo.c) : [B.p], F = pasos(cs), tf = color ? mejor(F) : B.t;
+  if (color) { const hacia = tf === '#FFFFFF' ? '#000000' : '#FFFFFF'; for (let i = 0; i < 9 && peor(tf, F) < 4; i++) { cs = cs.map((c) => mez(c, hacia, 0.08)); F = pasos(cs); } } // se oscurece o aclara lo justo para que se lea
+  FON.cs = cs; FON.fondo = F; FON.nota = color ? F.map((c) => mez(c, B.n, o ? 0.7 : 0.76)) : [B.n]; FON.csN = cs.map((c) => mez(c, B.n, o ? 0.7 : 0.76)); const Tj = AJ.tarj, med = F[Math.floor(F.length / 2)], claroT = tf === '#FFFFFF' || (!color && o);
+  let hb, tt; if (HEX.test(Tj)) { FON.card = [Tj]; hb = Tj; tt = mejor([Tj]); } else if (Tj === 'cristal') { const v = claroT ? '#000000' : '#FFFFFF', q = claroT ? (color ? 0.26 : 0.4) : 0.46; FON.card = !color && o ? [B.h] : F.map((c) => mez(c, v, q)); hb = !color && o ? alfa('#FFFFFF', 0.1) : alfa(v, q); tt = tf; } else { FON.card = color ? F.map((c) => mez(B.h, c, 0.1)) : [B.h]; hb = hay ? alfa(B.h, 0.9) : B.h; tt = B.t; }
+  const lin = (t, a) => alfa(t, a); Object.assign(V, { '--papel': B.p, '--hoja': B.h, '--nota': B.n, '--mt': B.t, '--ma': B.a, '--mb': legible(AJ.tinta, 3.4, [o ? '#2C2C2E' : '#F2F2F7']), '--tf': tf, '--af': color ? legible(mez(tf, med, 0.16), 4, F) : hay ? mez(B.t, B.p, 0.2) : B.a, '--bf': legible(AJ.tinta, 3.2, F), '--hb': hb, '--mov': HEX.test(Tj) ? Tj : FON.card[Math.floor(FON.card.length / 2)], '--tt': tt, '--ta': legible(mez(tt, FON.card[0], 0.34), 4.5, FON.card), '--tb': legible(AJ.tinta, 3.4, FON.card), '--tl': lin(tt, 0.15), '--tr': legible('#D92D2B', 4, FON.card), '--na': color ? legible(B.a, 4.5, FON.nota) : hay ? mez(B.t, B.n, 0.25) : B.a, '--nb': legible(AJ.tinta, 3.4, FON.nota), '--cb': color ? F[0] : B.p, '--cn': FON.nota[0], '--lleno': AJ.tinta, '--sobre': contraste('#FFFFFF', AJ.tinta) >= 3 ? '#FFFFFF' : '#1B1300', '--k': AJ.k, '--tapa': AJ.velo });
+  for (const k in V) R.style.setProperty(k, V[k]); R.dataset.modo = o ? 'oscuro' : 'claro'; R.dataset.tarj = HEX.test(Tj) ? 'color' : Tj; document.body.classList.toggle('confondo', hay); $('meta[name=theme-color]').content = F[0]; R.style.background = F[0]; try { localStorage.setItem('posdata-fondo', o ? '#000000' : '#F2F2F7'); } catch (e) {}
+  for (const el of [$('#raiz'), ...capas.map((c) => c.el)]) if (el) ponFondo(el);
 }
+function cssFondo(cs, f) { const P = pasos(cs, 5 + 4 * (cs.length - 1)); return cs.length < 2 ? cs[0] : f === 'r' ? `radial-gradient(circle at 50% 30%,${P.join(',')})` : f === 'm' ? cs[0] : `linear-gradient(${f === 'd' ? 145 : 180}deg,${P.join(',')})`; }
+const MAN = [[78, 12, 62], [12, 52, 66], [82, 88, 70], [22, 100, 58]];
+const manchas = (cs) => MAN.map(([x, y, r], i) => { const c = cs[(i + 1) % cs.length]; return `radial-gradient(circle at ${x}% ${y}%,${c},${alfa(c, 0)} ${r}%)`; }).join(',');
 function ponFondo(el) {
-  let f = [...el.children].find((x) => x.classList.contains('fondo')); if (!AJ.fondoF) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.className = 'fondo'; el.prepend(f); } if (f.dataset.id === AJ.fondoF) return; const id = f.dataset.id = AJ.fondoF;
-  urlDe(id).then((u) => { if (f.dataset.id === id) f.innerHTML = u ? `<img alt="" src="${u}"><i></i>` : ''; }).catch(() => {});
+  let f = [...el.children].find((x) => x.classList.contains('fondo')); if (!hayFondo()) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.className = 'fondo'; el.prepend(f); }
+  const nota = el.classList.contains('nota'), F = AJ.fondo, cs = nota ? FON.csN : FON.cs, mv = F.mov && F.t === 'dif' && !quieto(), firma = F.t === 'foto' ? AJ.fondoF : [cs, F.f, mv].join(); if (f.dataset.id === firma) return; f.dataset.id = firma;
+  if (F.t === 'foto') { f.innerHTML = ''; f.style.background = ''; urlDe(AJ.fondoF).then((u) => { if (f.dataset.id === firma && u) f.innerHTML = `<img alt="" src="${u}"><i></i>`; }).catch(() => {}); return; }
+  f.style.background = cs[0]; const t = -(performance.now() / 1000); f.innerHTML = F.t === 'liso' ? '' : F.f === 'm' ? MAN.map(([x, y, r], i) => { const c = cs[(i + 1) % cs.length]; return `<b class="${mv ? 'mv' + (i % 3) : ''}" style="background:radial-gradient(circle at ${x}% ${y}%,${c},${alfa(c, 0)} ${r}%);animation-delay:${t}s"></b>`; }).join('') : `<b class="${mv ? 'mv3' : ''}" style="background:${cssFondo(cs, F.f)};animation-delay:${t}s"></b>`;
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { aplica(); repinta(); });
 
@@ -599,7 +658,7 @@ function fila(n, o = {}) {
 }
 function tesela(n, tres) {
   const m = mediaDe(n), foto = n.cover || (m && m.f), k = kindDe(n), f = carpeta(n.folder), tx = n.blocks.filter((b) => b.text).map((b) => (b.t === 'todo' ? (b.done ? '✓ ' : '○ ') : '') + b.text).join('\n').slice(0, 220);
-  return `<button class="te ${terminada(n) ? 'hecha' : ''}" style="${colorDe(f ? f.tinta : 'negro')}" data-act="abre" data-largo="menuNota" data-id="${n.id}"><span class="v ${foto ? '' : 'li'}">${foto ? `<img alt="" data-f="${foto}" data-m="1">` : `<b>${esc(titulo(n).slice(0, 70))}</b>${tres ? '' : `<p>${esc(n.title ? tx : tx.split('\n').slice(1).join('\n'))}</p>`}`}</span><small>${esc(titulo(n))}</small><small>${k.st ? k.st[n.data.st || 0] : hora(n.updated)}</small></button>`;
+  return `<button class="te ${terminada(n) ? 'hecha' : ''}" style="--c:${tintaHex(f ? f.tinta : 'negro')}" data-act="abre" data-largo="menuNota" data-id="${n.id}"><span class="v ${foto ? '' : 'li'}">${foto ? `<img alt="" data-f="${foto}" data-m="1">` : `<b>${esc(titulo(n).slice(0, 70))}</b>${tres ? '' : `<p>${esc(n.title ? tx : tx.split('\n').slice(1).join('\n'))}</p>`}`}</span><small>${esc(titulo(n))}</small><small>${k.st ? k.st[n.data.st || 0] : hora(n.updated)}</small></button>`;
 }
 const porFecha = (a, b) => b.updated - a.updated;
 const POR = { edit: ['Última edición', (a, b) => b.updated - a.updated], crea: ['Fecha de creación', (a, b) => b.created - a.created], az: ['Título', (a, b) => titulo(a).localeCompare(titulo(b), 'es')] };
@@ -683,7 +742,7 @@ async function comparte({ text, files }) { const d = {}; if (text) d.text = text
 
 /* ---------- Elegir y editar carpetas ---------- */
 function eligeCarpeta(n) {
-  menuN = n; abreHoja(`<h3>Mover a…</h3><div class="grupo">${carpetasVis().map((f) => op('ponCarp', 'carp', esc(f.name), n.folder === f.id ? ICO.ok : '', '', `data-id="${f.id}" style="${colorDe(f.tinta)}"`)).join('')}${op('ponCarp', 'arch', 'Sin carpeta', n.folder ? '' : ICO.ok, '', 'data-id=""')}</div><div class="grupo">${op('nuevaCarpN', 'carpM', 'Carpeta nueva')}</div>`);
+  menuN = n; abreHoja(`<h3>Mover a…</h3><div class="grupo">${carpetasVis().map((f) => op('ponCarp', 'carp', esc(f.name), n.folder === f.id ? ICO.ok : '', '', `data-id="${f.id}" style="${colorDe(f.tinta, ['#FFFFFF', '#2C2C2E'].slice(oscuro() ? 1 : 0, oscuro() ? 2 : 1))}"`)).join('')}${op('ponCarp', 'arch', 'Sin carpeta', n.folder ? '' : ICO.ok, '', 'data-id=""')}</div><div class="grupo">${op('nuevaCarpN', 'carpM', 'Carpeta nueva')}</div>`);
   ACT.ponCarp = (b) => { meteEn(n, b.dataset.id || null); trasMenu(); }; ACT.nuevaCarpN = () => editaCarpeta(null, (f) => { meteEn(n, f.id); if (Ed.n === n && Ed.c) Ed.pinta(); repinta(); });
 }
 function meteEn(n, id) { n.folder = id; const f = carpeta(id); if (f && KINDS[f.kind] && f.kind !== 'nota' && n.kind === 'nota') { n.kind = f.kind; n.data.st = n.done ? KINDS[f.kind].fin[0] : 0; } guarda(n, true); }
@@ -726,7 +785,7 @@ ACT.otra = () => { const f = Ed.n.folder; abreNota(creaNota({ folder: f }), true
 ACT.listo = () => { if (document.activeElement) document.activeElement.blur(); };
 Ed.pinta = () => {
   const n = Ed.n, c = Ed.c; if (!n) return; const f = carpeta(n.folder); $('.cab', c.el).innerHTML = `<button class="bt" data-act="atras" aria-label="Volver">${ICO.atras}</button><div class="tt">${esc(titulo(n))}</div><button class="bt" data-act="menuNota" data-id="${n.id}" aria-label="Opciones">${ICO.puntos}</button><button class="bt ll okt" data-act="listo" aria-label="Terminar de escribir">${ICO.ok}</button>`;
-  $('.fec', c.el).innerHTML = `<span>${new Date(n.updated).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}, ${new Date(n.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span><button data-act="edCarp" style="${f ? colorDe(f.tinta) : ''}">${ICO.carp}${f ? esc(f.name) : 'Sin carpeta'}</button>`;
+  $('.fec', c.el).innerHTML = `<span>${new Date(n.updated).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}, ${new Date(n.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span><button data-act="edCarp" style="${f ? colorDe(f.tinta, FON.nota) : ''}">${ICO.carp}${f ? esc(f.name) : 'Sin carpeta'}</button>`;
   pintaCab(); const bl = $('#edBl'); bl.innerHTML = ''; for (const b of n.blocks) bl.append(elBl(b)); $$('textarea', c.el).forEach(alto); pintaImgs(c.el);
 };
 ACT.edCarp = () => eligeCarpeta(Ed.n);
@@ -1012,16 +1071,44 @@ ACT.ajustes = () => {
     const s = $('.scr', c.el), y = s.scrollTop, libre = !TINTAS.some((t) => t[2] === AJ.tinta); if (s.contains(document.activeElement) && document.activeElement.type === 'range') return; $('.cab', c.el).innerHTML = `<button class="bt" data-act="atras" aria-label="Volver">${ICO.atras}</button><div class="tt">Ajustes</div><span style="width:44px"></span>`;
     s.innerHTML = `<h1>Ajustes</h1><h2>Aspecto</h2><div class="grupo"><div class="aju"><span>Modo</span><div class="seg">${[['auto', 'Auto'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => `<button data-mo="${v}" class="${AJ.modo === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="aju col"><span>Color principal</span><div class="tintas">${TINTAS.map(([, n, h]) => `<button data-ti="${h}" class="${AJ.tinta === h ? 'on' : ''}" aria-label="${n}" style="--c:${h}"><i></i></button>`).join('')}<label class="${libre ? 'on' : ''}" style="--c:${AJ.tinta}" aria-label="Otro color"><i></i><input type="color" id="aC" value="${AJ.tinta.toLowerCase()}"></label></div></div>
-    <button class="aju" id="aF"><span>Foto de fondo<small>${AJ.fondoF ? 'Toca para cambiarla' : 'Una foto tuya detrás de todo'}</small></span><span class="v" style="color:var(--boli)">${AJ.fondoF ? 'Cambiar' : 'Elegir'}</span></button>${AJ.fondoF ? `<label class="aju">Tapar la foto<input type="range" id="aV" min="0.3" max="0.95" step="0.05" value="${AJ.velo}"></label><button class="aju" id="aQ" style="color:var(--rojo)">Quitar la foto</button>` : ''}
+    <button class="aju" data-act="fondos"><span>Fondo y tarjetas<small>Difuminados, colores, tu foto…</small></span><i class="mues" style="background:${hayFondo() && AJ.fondo.t !== 'foto' ? (AJ.fondo.t === 'dif' && AJ.fondo.f === 'm' ? manchas(AJ.fondo.c) + ',' + AJ.fondo.c[0] : cssFondo(AJ.fondo.t === 'liso' ? AJ.fondo.c.slice(0, 1) : AJ.fondo.c, AJ.fondo.f)) : 'var(--suave)'}"></i></button>
     <label class="aju">Tamaño de letra<input type="range" id="aK" min="0.88" max="1.3" step="0.06" value="${AJ.k}"></label></div>
     <h2>Notas</h2><div class="grupo"><button class="aju ${AJ.rescate ? 'on' : ''}" id="aR"><span>Rescatar ideas<small>Cada día te enseña una nota antigua</small></span><span class="inter"></span></button></div>
     <h2>Tus datos</h2><div class="grupo">${`<button class="aju" data-act="copia"><span>Guardar copia<small>${AJ.copia ? `La última, el ${fecha(AJ.copia)}` : 'Todavía no has hecho ninguna'}</small></span></button><button class="aju" data-act="traeCopia"><span>Recuperar una copia<small>Añade lo que falte, sin borrar nada</small></span></button>`}</div>
     <p class="agua" style="margin:16px 6px;font-size:14px">Las notas se guardan solo en este iPhone. Si borras la app, se borran con ella.<br>Versión ${VERSION}</p>`; s.scrollTop = y;
-    const el = (id, ev, fn) => { const x = $(id, s); if (x) x.addEventListener(ev, fn); }, listo = () => { aplica(); guardaAj(); }; el('#aC', 'input', (e) => { AJ.tinta = e.target.value.toUpperCase(); listo(); }); el('#aC', 'change', () => { c.pinta(); repinta(); }); el('#aK', 'input', (e) => { AJ.k = +e.target.value; listo(); }); el('#aV', 'input', (e) => { AJ.velo = +e.target.value; listo(); }); for (const r of $$('input[type=range]', s)) r.addEventListener('change', () => r.blur());
-    el('#aR', 'click', () => { AJ.rescate = !AJ.rescate; guardaAj(); repinta(); }); el('#aQ', 'click', () => { AJ.fondoF = null; listo(); repinta(); }); el('#aF', 'click', () => pideArchivos('image/*', async ([f]) => { try { AJ.fondoF = (await guardaFoto(f)).f; listo(); repinta(); } catch (e) { aviso('No se puede abrir esa foto'); } }));
+    const el = (id, ev, fn) => { const x = $(id, s); if (x) x.addEventListener(ev, fn); }, listo = () => { aplica(); guardaAj(); }; el('#aC', 'input', (e) => { AJ.tinta = e.target.value.toUpperCase(); listo(); }); el('#aC', 'change', () => { c.pinta(); repinta(); }); el('#aK', 'input', (e) => { AJ.k = +e.target.value; listo(); }); for (const r of $$('input[type=range]', s)) r.addEventListener('change', () => r.blur());
+    el('#aR', 'click', () => { AJ.rescate = !AJ.rescate; guardaAj(); repinta(); });
   };
   c.el.addEventListener('click', (e) => { const b = e.target.closest('[data-mo],[data-ti]'); if (!b) return; if (b.dataset.mo) AJ.modo = b.dataset.mo; else AJ.tinta = b.dataset.ti; aplica(); guardaAj(); repinta(); }); c.pinta();
 };
+/* ---------- Fondos y tarjetas ---------- */
+ACT.fondos = () => {
+  const c = abreCapa('ajustes', '<div class="scr"></div><header class="cab"></header>'), azar = () => { const h = Math.random() * 360, n = Math.random() < 0.5 ? 2 : 3, sep = [40, 90, 150, 200][Math.floor(Math.random() * 4)], l0 = 35 + Math.random() * 40; return Array.from({ length: n }, (_, i) => hsl((h + sep * i) % 360, 65 + Math.random() * 30, clamp(l0 + (i - 1) * 14, 14, 82))); };
+  const usa = (f) => { AJ.fondo = { ...AJ.fondo, ...f }; aplica(); guardaAj(); repinta(); }, igual = (a, b) => a.join() === b.join(), quien = { t: 0 };
+  c.pinta = () => {
+    const s = $('.scr', c.el), y = s.scrollTop, F = AJ.fondo, act = document.activeElement; if (act && s.contains(act) && act.matches('input')) return; $('.cab', c.el).innerHTML = `<button class="bt" data-act="atras" aria-label="Volver">${ICO.atras}</button><div class="tt">Fondo y tarjetas</div><span style="width:44px"></span>`;
+    const tile = (cs, f, nom, da, on) => `<button class="fo ${on ? 'on' : ''}" ${da}><i style="background:${f === 'm' ? manchas(cs) + ',' + cs[0] : cssFondo(cs, f)}"></i>${nom ? `<small>${nom}</small>` : ''}</button>`;
+    s.innerHTML = `<h1>Fondo</h1><h2>Difuminados</h2><div class="fos"><button class="fo ${F.t === 'no' ? 'on' : ''}" data-no="1"><i style="background:var(--papel);box-shadow:inset 0 0 0 1.5px var(--ma)"></i><small>Sin fondo</small></button>${DIFS.map(([n, cs, f], i) => tile(cs, f || 'v', n, `data-di="${i}"`, F.t === 'dif' && igual(F.c, cs) && F.f === (f || 'v'))).join('')}</div>
+    ${AJ.mios.length ? `<h2>Los míos</h2><div class="fos">${AJ.mios.map((m, i) => tile(m.c, m.f, '', `data-mi="${i}" data-largo="borraFondo" aria-label="Mi fondo ${i + 1}"`, F.t === 'dif' && igual(F.c, m.c) && F.f === m.f)).join('')}</div>` : ''}
+    <h2>Crea el tuyo</h2><div class="grupo"><div class="aju col"><span>Colores, de arriba abajo</span><div class="cols">${F.c.map((h, i) => `<label style="background:${h}" aria-label="Color ${i + 1}"><input type="color" data-ci="${i}" value="${h.toLowerCase()}"></label>`).join('')}${F.c.length < 5 ? `<button data-cm="1" aria-label="Añadir color">${ICO.mas}</button>` : ''}${F.c.length > 2 ? `<button data-cq="1" aria-label="Quitar el último">${ICO.menos}</button>` : ''}</div></div><div class="aju"><div class="seg" style="margin:0;width:100%">${Object.entries(FORMAS).map(([k, n]) => `<button data-fo="${k}" class="${F.f === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    <button class="aju ${F.mov ? 'on' : ''}" data-mv="1"><span>Movimiento<small>Los colores se mueven despacio</small></span><span class="inter"></span></button><div class="aju" style="gap:26px"><button class="txt" data-az="1">Al azar</button><button class="txt" data-gu="1">Guardar en los míos</button></div></div>
+    <h2>Colores lisos</h2><div class="grupo"><div class="lis">${LISOS.map((h) => `<button data-li="${h}" class="${F.t === 'liso' && F.c[0] === h ? 'on' : ''}" style="--c:${h}" aria-label="Color ${h}"><i></i></button>`).join('')}<label class="${F.t === 'liso' && !LISOS.includes(F.c[0]) ? 'on' : ''}" style="--c:${F.c[0]}" aria-label="Otro color"><i class="mil"></i><input type="color" data-lx="1" value="${F.c[0].toLowerCase()}"></label></div></div>
+    <h2>Mi foto</h2><div class="grupo"><button class="aju" data-ft="1"><span>${AJ.fondoF ? (F.t === 'foto' ? 'Cambiar la foto' : 'Volver a poner mi foto') : 'Elegir una foto'}</span></button>${F.t === 'foto' && AJ.fondoF ? `<label class="aju">Tapar la foto<input type="range" data-ve="1" min="0.3" max="0.95" step="0.05" value="${AJ.velo}"></label>` : ''}</div>
+    <h2>Tarjetas</h2><div class="grupo"><div class="aju"><div class="seg" style="margin:0;width:100%">${[['normal', 'Normales'], ['cristal', 'Cristal'], ['color', 'De color']].map(([k, n]) => `<button data-ta="${k}" class="${(HEX.test(AJ.tarj) ? 'color' : AJ.tarj) === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>${HEX.test(AJ.tarj) ? `<label class="aju">Color de las tarjetas<input type="color" class="cuad" data-tx="1" value="${AJ.tarj.toLowerCase()}"></label>` : ''}</div>
+    <p class="agua" style="margin:16px 6px;font-size:14px">El texto cambia solo a claro u oscuro, y si hace falta el fondo se ajusta un poco, para que siempre se lea.${AJ.mios.length ? ' Mantén pulsado un fondo tuyo para borrarlo.' : ''}</p>`; s.scrollTop = y;
+  };
+  c.el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || Date.now() - ultLargo < 350) return; const d = b.dataset, F = AJ.fondo;
+    if (d.no) usa({ t: 'no' }); else if (d.di) { const [, cs, f] = DIFS[d.di]; usa({ t: 'dif', c: [...cs], f: f || 'v' }); } else if (d.mi) { const m = AJ.mios[d.mi]; usa({ t: 'dif', c: [...m.c], f: m.f }); } else if (d.cm) usa({ t: 'dif', c: [...F.c, azar()[0]] }); else if (d.cq) usa({ t: 'dif', c: F.c.slice(0, -1) }); else if (d.fo) usa({ t: 'dif', f: d.fo, c: F.c.length > 1 ? F.c : [F.c[0], azar()[0]] }); else if (d.mv) usa({ mov: !F.mov }); else if (d.az) usa({ t: 'dif', c: azar(), f: 'vdrm'[Math.floor(Math.random() * 4)] });
+    else if (d.gu) { if (F.c.length < 2) return aviso('Elige al menos dos colores'); if (AJ.mios.some((m) => igual(m.c, F.c) && m.f === F.f)) return aviso('Ese ya lo tienes guardado'); AJ.mios.unshift({ c: [...F.c], f: F.f }); AJ.mios = AJ.mios.slice(0, 60); guardaAj(); c.pinta(); aviso('Guardado en los míos'); }
+    else if (d.li) usa({ t: 'liso', c: [d.li, ...(F.c.length > 1 ? F.c.slice(1) : ['#5B2BFF'])] }); else if (d.ft) { if (AJ.fondoF && F.t !== 'foto') return usa({ t: 'foto' }); pideArchivos('image/*', async ([f]) => { try { AJ.fondoF = (await guardaFoto(f)).f; usa({ t: 'foto' }); } catch (x) { aviso('No se puede abrir esa foto'); } }); }
+    else if (d.ta) { AJ.tarj = d.ta === 'color' ? (HEX.test(AJ.tarj) ? AJ.tarj : mez(FON.fondo[0], '#FFFFFF', 0.35)) : d.ta; usa({}); }
+  });
+  c.el.addEventListener('input', (e) => { const d = e.target.dataset, v = e.target.value.toUpperCase(), F = AJ.fondo; if (d.ci) { const cs = [...F.c]; cs[d.ci] = v; if (cs.length < 2) cs.push('#5B2BFF'); AJ.fondo = { ...F, t: 'dif', c: cs }; e.target.parentNode.style.background = v; } else if (d.lx) AJ.fondo = { ...F, t: 'liso', c: [v, ...(F.c.length > 1 ? F.c.slice(1) : ['#5B2BFF'])] }; else if (d.ve) AJ.velo = +e.target.value; else if (d.tx) AJ.tarj = v; else return; aplica(); clearTimeout(quien.t); quien.t = setTimeout(guardaAj, 200); });
+  c.el.addEventListener('change', (e) => { if (e.target.matches('input')) { e.target.blur(); guardaAj(); repinta(); } });
+  ACT.borraFondo = (b) => { const i = +b.dataset.mi; pregunta('Borrar este fondo', 'Se quita de los tuyos. Si lo tienes puesto, sigue puesto.', 'Borrar', () => { AJ.mios.splice(i, 1); guardaAj(); c.pinta(); }, true); }; c.pinta();
+};
+const hsl = (h, s, l) => { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return aHex([f(0) * 255, f(8) * 255, f(4) * 255]).toUpperCase(); };
 ACT.traeCopia = () => pideCopia();
 
 /* ---------- Bienvenida ---------- */
@@ -1044,7 +1131,7 @@ async function arranca(mem) {
     if (mem) enMemoria(); else await DB.abre(); const [ns, fs, aj, pin, re, ks] = await Promise.all([DB.all('notes'), DB.all('folders'), DB.get('meta', 'ajustes'), DB.get('meta', 'pin'), DB.get('meta', 'rescate'), DB.keys('files')]);
     for (const n of ns) { const k = KINDS[n.kind]; const c = alDia(n); if (k && k.st && n.data.st >= k.st.length) { n.data.st = k.st.length - 1; } S.notes.set(n.id, n); if (c) DB.put('notes', n).catch(falloGuardar); } for (const f of fs) if (f.kind && !KINDS[f.kind]) f.kind = ''; S.folders = fs; AJ = leeAj(aj); PIN.reg = pin || null; if (re && typeof re.id === 'string') RE = re; claves = ks;
   } catch (e) { console.error(e); fueraEntra(); AJ = leeAj(); aplica(); $('#app').innerHTML = '<div class="hola"><h1 style="margin-top:auto">No se pueden abrir tus notas</h1><p style="margin-bottom:auto">Cierra la app del todo y ábrela otra vez. Si estás en navegación privada, usa una ventana normal.</p><button class="nor" id="sinG">Probarla sin guardar nada</button></div>'; $('#sinG').onclick = () => arranca(true); return; }
-  $('#app').innerHTML = `<div id="raiz"><div class="scr"></div><header class="cab"><div class="tt" style="text-align:left;padding-left:4px">Carpetas</div><button class="bt" data-act="ajustes" aria-label="Ajustes">${ICO.ajus}</button></header><div class="aba"><button class="bt tx" data-act="nuevaCarp" style="height:50px;border-radius:25px;gap:9px">${ICO.carpM}Carpeta nueva</button><span class="sp"></span><button class="bt ll nuevo" data-act="nueva" aria-label="Nota nueva">${ICO.escribe}</button></div></div><div id="aviso" role="status"></div>`;
+  $('#app').innerHTML = `<div id="raiz" class="raiz"><div class="scr"></div><header class="cab"><div class="tt" style="text-align:left;padding-left:4px">Carpetas</div><button class="bt" data-act="ajustes" aria-label="Ajustes">${ICO.ajus}</button></header><div class="aba"><button class="bt tx" data-act="nuevaCarp" style="height:50px;border-radius:25px;gap:9px">${ICO.carpM}Carpeta nueva</button><span class="sp"></span><button class="bt ll nuevo" data-act="nueva" aria-label="Nota nueva">${ICO.escribe}</button></div></div><div id="aviso" role="status"></div>`;
   const rs = $('#raiz .scr'); rs.addEventListener('scroll', () => $('#raiz').classList.toggle('baja', rs.scrollTop > 34), { passive: true }); aplica(); mide(); pintaRaiz(); abreLista('todas', true); if (mem) aviso('Modo de prueba: al cerrar se borra todo'); if (!AJ.inicio) bienvenida();
   { const g = $('#entra svg'), an = g && g.getAnimations && g.getAnimations()[0]; setTimeout(fueraEntra, quieto() ? 0 : clamp(900 - ((an && an.currentTime) || 0), 0, 900)); } limpia(claves).catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && /(^|\.)github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register('./sw.js').catch(() => {});

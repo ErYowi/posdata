@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.0.1';
+const VERSION = '2.1';
 /* ---------- Utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -100,12 +100,13 @@ function falloGuardar(e) {
 
 /* ---------- Estado ---------- */
 const S = { notes: new Map(), folders: [], libre: false };
-const AJ0 = { modo: 'auto', tinta: '#F2A20C', fondoF: null, velo: 0.7, k: 1, vista: 'lista', por: 'edit', rescate: true, copia: 0, inicio: 0 };
+const AJ0 = { modo: 'auto', tinta: '#F2A20C', fondo: { t: 'no', c: ['#1E4BFF', '#E5254B'], f: 'v', mov: false }, tarj: 'normal', mios: [], fondoF: null, velo: 0.7, k: 1, vista: 'lista', por: 'edit', rescate: true, copia: 0, inicio: 0 };
 let AJ = { ...AJ0 };
 const HEX = /^#[0-9a-f]{6}$/i, idOk = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null), num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d);
+function sanaF(f) { if (!f || !['no', 'liso', 'dif', 'foto'].includes(f.t) || !Array.isArray(f.c)) return null; const c = f.c.filter((x) => HEX.test(x)).slice(0, 5); if (c.length < (f.t === 'dif' ? 2 : 1)) return null; return { t: f.t, c, f: ['v', 'd', 'r', 'm'].includes(f.f) ? f.f : 'v', mov: f.mov === true }; }
 function leeAj(a) { // también entiende los ajustes de la versión 1
   a = a && typeof a === 'object' ? a : {}; const o = { ...AJ0 }, e = a.est && typeof a.est === 'object' ? a.est : null;
-  if (['auto', 'claro', 'oscuro'].includes(a.modo)) o.modo = a.modo; if (HEX.test(a.tinta)) o.tinta = a.tinta; o.fondoF = idOk(a.fondoF) || (e && e.fondo === 'foto' ? idOk(e.fondoF) : null); o.velo = num(a.velo, 0.3, 0.95, 0.7); o.k = num(a.k, 0.88, 1.3, 1);
+  if (['auto', 'claro', 'oscuro'].includes(a.modo)) o.modo = a.modo; if (HEX.test(a.tinta)) o.tinta = a.tinta; o.fondoF = idOk(a.fondoF) || (e && e.fondo === 'foto' ? idOk(e.fondoF) : null); o.fondo = sanaF(a.fondo) || { ...AJ0.fondo, t: o.fondoF ? 'foto' : 'no' }; o.tarj = a.tarj === 'cristal' || HEX.test(a.tarj) ? a.tarj : 'normal'; o.mios = (Array.isArray(a.mios) ? a.mios : []).filter((m) => m && Array.isArray(m.c) && m.c.length > 1 && m.c.every((c) => HEX.test(c))).map((m) => ({ c: m.c.slice(0, 5), f: 'vdrm'.includes(m.f) && m.f ? m.f : 'v' })).slice(0, 60); o.velo = num(a.velo, 0.3, 0.95, 0.7); o.k = num(a.k, 0.88, 1.3, 1);
   if (a.vista === 'rejilla') o.vista = 'rejilla'; if (['edit', 'crea', 'az'].includes(a.por)) o.por = a.por; o.rescate = a.rescate !== false && a.rescate !== 0; o.copia = +a.copia || 0; o.inicio = +a.inicio || 0; return o;
 }
 const guardaAj = () => DB.put('meta', AJ, 'ajustes').catch(falloGuardar);

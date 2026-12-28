@@ -23,16 +23,41 @@ const mez = (a, b, t) => { const x = rgb(a), y = rgb(b); return aHex(x.map((v, i
 const luz = (h) => { const c = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const oscuro = () => AJ.modo === 'oscuro' || (AJ.modo === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
-function legible(c, min = 3.4) { const f = oscuro() ? '#1C1C1E' : '#F2F2F7', a = oscuro() ? '#FFFFFF' : '#000000'; for (let t = 0; t < 1; t += 0.05) { const m = mez(c, a, t); if (contraste(m, f) >= min) return m; } return a; }
+const peor = (c, fs) => Math.min(...fs.map((f) => contraste(c, f)));
+function legible(c, min, fs) { fs = fs || FON.card; const a = peor('#FFFFFF', fs) > peor('#000000', fs) ? '#FFFFFF' : '#000000'; for (let t = 0; t < 1; t += 0.05) { const m = mez(c, a, t); if (peor(m, fs) >= min) return m; } return a; }
+const mejor = (fs) => (peor('#FFFFFF', fs) >= peor('#111114', fs) ? '#FFFFFF' : '#111114');
+const alfa = (h, a) => `rgba(${rgb(h).join(',')},${a})`;
 const tintaHex = (t) => (HEX.test(t) ? t : (TINTAS.find((q) => q[0] === t) || TINTAS[0])[2]);
-const colorDe = (t) => `--c:${legible(tintaHex(t), 3)}`;
+const colorDe = (t, fs) => `--c:${legible(tintaHex(t), 3, fs)}`;
+// Mezcla en OKLab: del azul al rojo se pasa por morado, no por gris
+const okl = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.6300 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
+const deOkl = ([L, a, b]) => { const l = (L + 0.3963 * a + 0.2158 * b) ** 3, m = (L - 0.1056 * a - 0.0639 * b) ** 3, s = (L - 0.0895 * a - 1.2915 * b) ** 3; return aHex([4.0767 * l - 3.3077 * m + 0.2310 * s, -1.2685 * l + 2.6098 * m - 0.3413 * s, -0.0042 * l - 0.7034 * m + 1.7076 * s].map((v) => 255 * (v <= 0.0031308 ? 12.92 * Math.max(0, v) : 1.055 * v ** (1 / 2.4) - 0.055))); };
+function pasos(cs, n = 9) { if (cs.length < 2) return [cs[0]]; const ks = cs.map(okl); return Array.from({ length: n }, (_, i) => { const x = i / (n - 1) * (ks.length - 1), j = Math.min(ks.length - 2, Math.floor(x)), t = x - j; return t === 0 ? cs[j] : t === 1 ? cs[j + 1] : deOkl(ks[j].map((v, q) => v + (ks[j + 1][q] - v) * t)); }); }
+
+/* ---------- Fondos ---------- */
+const FORMAS = { v: 'Vertical', d: 'Diagonal', r: 'Círculo', m: 'Manchas' };
+const DIFS = [['Azul y rojo', ['#1E4BFF', '#E5254B']], ['Neón', ['#FF2FB9', '#5B2BFF', '#14B8F0'], 'm'], ['Atardecer', ['#2B1B6B', '#D93A7C', '#FF9A3C']], ['Aurora', ['#0B1E4D', '#0C8C93', '#6FE8A8']], ['Océano', ['#03256C', '#1FA5D9']], ['Fuego', ['#E3262E', '#FFB52E']], ['Uva', ['#4B1D95', '#C65BF5']], ['Galaxia', ['#12072B', '#6A1FB0', '#FF5FA2'], 'm'], ['Algodón', ['#FFC1E3', '#B9C9FF', '#BDF3FF'], 'm'], ['Caramelo', ['#FF8FC7', '#FFC46B'], 'd'], ['Sirena', ['#1BC8C8', '#8E5BFF'], 'd'], ['Tropical', ['#00B8A9', '#F8E16C', '#FF7B6B']], ['Menta', ['#C6F7E2', '#4FC9B0']], ['Limón', ['#F7F06B', '#7BD66A'], 'd'], ['Melocotón', ['#FFE0CC', '#FF9A8B']], ['Cielo', ['#6DBBFF', '#EAF6FF']], ['Rosa palo', ['#FBE3E9', '#DE92AC'], 'r'], ['Hielo', ['#F1F9FF', '#9CC9F5'], 'd'], ['Bosque', ['#0D3B2E', '#5FAF55']], ['Lava', ['#1A0508', '#C4221C', '#FF9A3C']], ['Medianoche', ['#050714', '#28337E']], ['Tormenta', ['#1F2937', '#7C8CA3'], 'd'], ['Café', ['#2B1A12', '#B07A4B']], ['Carbón', ['#0F0F11', '#4B4B52'], 'r'], ['Arcoíris', ['#FF5A5A', '#FFB52E', '#3CCB6C', '#2F9BFF', '#9B4DFF'], 'd']];
+const LISOS = ['#FFFFFF', '#F6E7C8', '#FFE66D', '#FFC24B', '#FF9A4D', '#FF6B5E', '#E5383B', '#A3162E', '#FFB3CF', '#F2569B', '#B0278F', '#C9B6FF', '#8A4FE0', '#4B1D95', '#A9D3FF', '#2F6BFF', '#17338F', '#7FE3E0', '#0E9AA7', '#0B4F5C', '#A8E6A1', '#22A35A', '#0F5132', '#8D6748', '#4A3222', '#C9CCD6', '#73737D', '#2A2A30'];
+const hayFondo = () => AJ.fondo.t !== 'no' && !(AJ.fondo.t === 'foto' && !AJ.fondoF);
+const FON = { card: ['#FFFFFF'], nota: ['#FFFFFF'], fondo: ['#F2F2F7'], cs: [] }; // colores que quedan detrás del texto en cada sitio
 function aplica() {
-  const R = document.documentElement, o = oscuro(); R.dataset.modo = o ? 'oscuro' : 'claro'; R.style.setProperty('--boli', legible(AJ.tinta)); R.style.setProperty('--lleno', AJ.tinta); R.style.setProperty('--sobre', contraste('#FFFFFF', AJ.tinta) >= 3 ? '#FFFFFF' : '#1B1300'); R.style.setProperty('--k', AJ.k); R.style.setProperty('--tapa', AJ.velo); document.body.classList.toggle('confoto', !!AJ.fondoF);
-  $('meta[name=theme-color]').content = o ? '#000000' : '#F2F2F7'; R.style.background = o ? '#000' : '#F2F2F7'; try { localStorage.setItem('posdata-fondo', o ? '#000000' : '#F2F2F7'); } catch (e) {} for (const el of [$('#raiz'), ...capas.map((c) => c.el)]) if (el) ponFondo(el);
+  const R = document.documentElement, o = oscuro(), B = o ? { p: '#000000', h: '#1C1C1E', n: '#000000', t: '#F5F5F7', a: '#9A9AA2' } : { p: '#F2F2F7', h: '#FFFFFF', n: '#FFFFFF', t: '#111114', a: '#6A6A72' }, hay = hayFondo(), color = hay && AJ.fondo.t !== 'foto', V = {};
+  let cs = color ? (AJ.fondo.t === 'liso' ? [AJ.fondo.c[0]] : AJ.fondo.c) : [B.p], F = pasos(cs), tf = color ? mejor(F) : B.t;
+  if (color) { const hacia = tf === '#FFFFFF' ? '#000000' : '#FFFFFF'; for (let i = 0; i < 9 && peor(tf, F) < 4; i++) { cs = cs.map((c) => mez(c, hacia, 0.08)); F = pasos(cs); } } // se oscurece o aclara lo justo para que se lea
+  FON.cs = cs; FON.fondo = F; FON.nota = color ? F.map((c) => mez(c, B.n, o ? 0.7 : 0.76)) : [B.n]; FON.csN = cs.map((c) => mez(c, B.n, o ? 0.7 : 0.76)); const Tj = AJ.tarj, med = F[Math.floor(F.length / 2)], claroT = tf === '#FFFFFF' || (!color && o);
+  let hb, tt; if (HEX.test(Tj)) { FON.card = [Tj]; hb = Tj; tt = mejor([Tj]); } else if (Tj === 'cristal') { const v = claroT ? '#000000' : '#FFFFFF', q = claroT ? (color ? 0.26 : 0.4) : 0.46; FON.card = !color && o ? [B.h] : F.map((c) => mez(c, v, q)); hb = !color && o ? alfa('#FFFFFF', 0.1) : alfa(v, q); tt = tf; } else { FON.card = color ? F.map((c) => mez(B.h, c, 0.1)) : [B.h]; hb = hay ? alfa(B.h, 0.9) : B.h; tt = B.t; }
+  const lin = (t, a) => alfa(t, a); Object.assign(V, { '--papel': B.p, '--hoja': B.h, '--nota': B.n, '--mt': B.t, '--ma': B.a, '--mb': legible(AJ.tinta, 3.4, [o ? '#2C2C2E' : '#F2F2F7']), '--tf': tf, '--af': color ? legible(mez(tf, med, 0.16), 4, F) : hay ? mez(B.t, B.p, 0.2) : B.a, '--bf': legible(AJ.tinta, 3.2, F), '--hb': hb, '--mov': HEX.test(Tj) ? Tj : FON.card[Math.floor(FON.card.length / 2)], '--tt': tt, '--ta': legible(mez(tt, FON.card[0], 0.34), 4.5, FON.card), '--tb': legible(AJ.tinta, 3.4, FON.card), '--tl': lin(tt, 0.15), '--tr': legible('#D92D2B', 4, FON.card), '--na': color ? legible(B.a, 4.5, FON.nota) : hay ? mez(B.t, B.n, 0.25) : B.a, '--nb': legible(AJ.tinta, 3.4, FON.nota), '--cb': color ? F[0] : B.p, '--cn': FON.nota[0], '--lleno': AJ.tinta, '--sobre': contraste('#FFFFFF', AJ.tinta) >= 3 ? '#FFFFFF' : '#1B1300', '--k': AJ.k, '--tapa': AJ.velo });
+  for (const k in V) R.style.setProperty(k, V[k]); R.dataset.modo = o ? 'oscuro' : 'claro'; R.dataset.tarj = HEX.test(Tj) ? 'color' : Tj; document.body.classList.toggle('confondo', hay); $('meta[name=theme-color]').content = F[0]; R.style.background = F[0]; try { localStorage.setItem('posdata-fondo', o ? '#000000' : '#F2F2F7'); } catch (e) {}
+  for (const el of [$('#raiz'), ...capas.map((c) => c.el)]) if (el) ponFondo(el);
 }
+function cssFondo(cs, f) { const P = pasos(cs, 5 + 4 * (cs.length - 1)); return cs.length < 2 ? cs[0] : f === 'r' ? `radial-gradient(circle at 50% 30%,${P.join(',')})` : f === 'm' ? cs[0] : `linear-gradient(${f === 'd' ? 145 : 180}deg,${P.join(',')})`; }
+const MAN = [[78, 12, 62], [12, 52, 66], [82, 88, 70], [22, 100, 58]];
+const manchas = (cs) => MAN.map(([x, y, r], i) => { const c = cs[(i + 1) % cs.length]; return `radial-gradient(circle at ${x}% ${y}%,${c},${alfa(c, 0)} ${r}%)`; }).join(',');
 function ponFondo(el) {
-  let f = [...el.children].find((x) => x.classList.contains('fondo')); if (!AJ.fondoF) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.className = 'fondo'; el.prepend(f); } if (f.dataset.id === AJ.fondoF) return; const id = f.dataset.id = AJ.fondoF;
-  urlDe(id).then((u) => { if (f.dataset.id === id) f.innerHTML = u ? `<img alt="" src="${u}"><i></i>` : ''; }).catch(() => {});
+  let f = [...el.children].find((x) => x.classList.contains('fondo')); if (!hayFondo()) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.className = 'fondo'; el.prepend(f); }
+  const nota = el.classList.contains('nota'), F = AJ.fondo, cs = nota ? FON.csN : FON.cs, mv = F.mov && F.t === 'dif' && !quieto(), firma = F.t === 'foto' ? AJ.fondoF : [cs, F.f, mv].join(); if (f.dataset.id === firma) return; f.dataset.id = firma;
+  if (F.t === 'foto') { f.innerHTML = ''; f.style.background = ''; urlDe(AJ.fondoF).then((u) => { if (f.dataset.id === firma && u) f.innerHTML = `<img alt="" src="${u}"><i></i>`; }).catch(() => {}); return; }
+  f.style.background = cs[0]; const t = -(performance.now() / 1000); f.innerHTML = F.t === 'liso' ? '' : F.f === 'm' ? MAN.map(([x, y, r], i) => { const c = cs[(i + 1) % cs.length]; return `<b class="${mv ? 'mv' + (i % 3) : ''}" style="background:radial-gradient(circle at ${x}% ${y}%,${c},${alfa(c, 0)} ${r}%);animation-delay:${t}s"></b>`; }).join('') : `<b class="${mv ? 'mv3' : ''}" style="background:${cssFondo(cs, F.f)};animation-delay:${t}s"></b>`;
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { aplica(); repinta(); });
 
@@ -113,7 +138,7 @@ function fila(n, o = {}) {
 }
 function tesela(n, tres) {
   const m = mediaDe(n), foto = n.cover || (m && m.f), k = kindDe(n), f = carpeta(n.folder), tx = n.blocks.filter((b) => b.text).map((b) => (b.t === 'todo' ? (b.done ? '✓ ' : '○ ') : '') + b.text).join('\n').slice(0, 220);
-  return `<button class="te ${terminada(n) ? 'hecha' : ''}" style="${colorDe(f ? f.tinta : 'negro')}" data-act="abre" data-largo="menuNota" data-id="${n.id}"><span class="v ${foto ? '' : 'li'}">${foto ? `<img alt="" data-f="${foto}" data-m="1">` : `<b>${esc(titulo(n).slice(0, 70))}</b>${tres ? '' : `<p>${esc(n.title ? tx : tx.split('\n').slice(1).join('\n'))}</p>`}`}</span><small>${esc(titulo(n))}</small><small>${k.st ? k.st[n.data.st || 0] : hora(n.updated)}</small></button>`;
+  return `<button class="te ${terminada(n) ? 'hecha' : ''}" style="--c:${tintaHex(f ? f.tinta : 'negro')}" data-act="abre" data-largo="menuNota" data-id="${n.id}"><span class="v ${foto ? '' : 'li'}">${foto ? `<img alt="" data-f="${foto}" data-m="1">` : `<b>${esc(titulo(n).slice(0, 70))}</b>${tres ? '' : `<p>${esc(n.title ? tx : tx.split('\n').slice(1).join('\n'))}</p>`}`}</span><small>${esc(titulo(n))}</small><small>${k.st ? k.st[n.data.st || 0] : hora(n.updated)}</small></button>`;
 }
 const porFecha = (a, b) => b.updated - a.updated;
 const POR = { edit: ['Última edición', (a, b) => b.updated - a.updated], crea: ['Fecha de creación', (a, b) => b.created - a.created], az: ['Título', (a, b) => titulo(a).localeCompare(titulo(b), 'es')] };
@@ -197,7 +222,7 @@ async function comparte({ text, files }) { const d = {}; if (text) d.text = text
 
 /* ---------- Elegir y editar carpetas ---------- */
 function eligeCarpeta(n) {
-  menuN = n; abreHoja(`<h3>Mover a…</h3><div class="grupo">${carpetasVis().map((f) => op('ponCarp', 'carp', esc(f.name), n.folder === f.id ? ICO.ok : '', '', `data-id="${f.id}" style="${colorDe(f.tinta)}"`)).join('')}${op('ponCarp', 'arch', 'Sin carpeta', n.folder ? '' : ICO.ok, '', 'data-id=""')}</div><div class="grupo">${op('nuevaCarpN', 'carpM', 'Carpeta nueva')}</div>`);
+  menuN = n; abreHoja(`<h3>Mover a…</h3><div class="grupo">${carpetasVis().map((f) => op('ponCarp', 'carp', esc(f.name), n.folder === f.id ? ICO.ok : '', '', `data-id="${f.id}" style="${colorDe(f.tinta, ['#FFFFFF', '#2C2C2E'].slice(oscuro() ? 1 : 0, oscuro() ? 2 : 1))}"`)).join('')}${op('ponCarp', 'arch', 'Sin carpeta', n.folder ? '' : ICO.ok, '', 'data-id=""')}</div><div class="grupo">${op('nuevaCarpN', 'carpM', 'Carpeta nueva')}</div>`);
   ACT.ponCarp = (b) => { meteEn(n, b.dataset.id || null); trasMenu(); }; ACT.nuevaCarpN = () => editaCarpeta(null, (f) => { meteEn(n, f.id); if (Ed.n === n && Ed.c) Ed.pinta(); repinta(); });
 }
 function meteEn(n, id) { n.folder = id; const f = carpeta(id); if (f && KINDS[f.kind] && f.kind !== 'nota' && n.kind === 'nota') { n.kind = f.kind; n.data.st = n.done ? KINDS[f.kind].fin[0] : 0; } guarda(n, true); }

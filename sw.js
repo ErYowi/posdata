@@ -1,5 +1,5 @@
 // Notas: la app funciona sin internet. Al cambiar algo, sube el número de CACHE.
-const CACHE = 'posdata-v4';
+const CACHE = 'posdata-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './logo-180.png', './logo-192.png', './logo-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // Solo borra cachés de Posdata: en eryowi.github.io viven también las otras apps

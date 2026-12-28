@@ -17,7 +17,7 @@ ACT.otra = () => { const f = Ed.n.folder; abreNota(creaNota({ folder: f }), true
 ACT.listo = () => { if (document.activeElement) document.activeElement.blur(); };
 Ed.pinta = () => {
   const n = Ed.n, c = Ed.c; if (!n) return; const f = carpeta(n.folder); $('.cab', c.el).innerHTML = `<button class="bt" data-act="atras" aria-label="Volver">${ICO.atras}</button><div class="tt">${esc(titulo(n))}</div><button class="bt" data-act="menuNota" data-id="${n.id}" aria-label="Opciones">${ICO.puntos}</button><button class="bt ll okt" data-act="listo" aria-label="Terminar de escribir">${ICO.ok}</button>`;
-  $('.fec', c.el).innerHTML = `<span>${new Date(n.updated).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}, ${new Date(n.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span><button data-act="edCarp" style="${f ? colorDe(f.tinta) : ''}">${ICO.carp}${f ? esc(f.name) : 'Sin carpeta'}</button>`;
+  $('.fec', c.el).innerHTML = `<span>${new Date(n.updated).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}, ${new Date(n.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span><button data-act="edCarp" style="${f ? colorDe(f.tinta, FON.nota) : ''}">${ICO.carp}${f ? esc(f.name) : 'Sin carpeta'}</button>`;
   pintaCab(); const bl = $('#edBl'); bl.innerHTML = ''; for (const b of n.blocks) bl.append(elBl(b)); $$('textarea', c.el).forEach(alto); pintaImgs(c.el);
 };
 ACT.edCarp = () => eligeCarpeta(Ed.n);
